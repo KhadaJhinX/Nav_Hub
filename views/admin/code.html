@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+	<meta name="author" content="小枫">
+	<title>自定义代码 | <%= data.title %></title>
+	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-touch-fullscreen" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<link rel="stylesheet" type="text/css" href="/admin/css/materialdesignicons.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/bootstrap.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/animate.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/style.min.css">
+</head>
+
+<body>
+	<div class="container-fluid">
+		<div class="row">
+			<div class="col-lg-12">
+				<div class="card">
+					<header class="card-header">
+						<div class="card-title fs-5 fw-bold">自定义首页代码</div>
+					</header>
+					<div class="card-body">
+						<form class="edit-form">
+							<div class="tab-content">
+								<div class="mb-3">
+									<label for="web_headCode_title" class="form-label">设置头部代码</label>
+									<textarea class="form-control" name="headCode" id="headCode" rows="6"></textarea>
+								</div>
+								<div class="mb-3">
+									<label for="web_headCSS_title" class="form-label">设置头部CSS代码</label>
+									<textarea class="form-control" name="headCSS" id="headCSS" rows="6"></textarea>
+									<small class="form-text">这里编写css代码</small>
+								</div>
+								<div class="mb-3">
+									<label for="web_footerCode_title" class="form-label">设置底部代码</label>
+									<textarea class="form-control" name="footerCode" id="footerCode" rows="6"></textarea>
+									<small class="form-text">比如给你的网页添加个播放器：<a href="https://musicplayer.xfyun.club/" target="_blank" rel="noopener noreferrer">https://musicplayer.xfyun.club</a></small>
+								</div>
+								<div class="mb-3">
+									<label for="web_footerJS_title" class="form-label">设置底部JS代码</label>
+									<textarea class="form-control" name="footerJS" id="footerJS" rows="6"></textarea>
+									<small class="form-text">这里编写js代码</small>
+								</div>
+								<div>
+									<button class="btn btn-primary me-1" id="set">保 存</button>
+								</div>
+							</div>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<script type="text/javascript" src="/admin/js/jquery.min.js"></script>
+	<script type="text/javascript" src="/admin/js/popper.min.js"></script>
+	<script type="text/javascript" src="/admin/js/bootstrap.min.js"></script>
+	<!--引入notify插件js-->
+	<script type="text/javascript" src="/admin/js/bootstrap-notify.min.js"></script>
+	<script type="text/javascript" src="/admin/js/main.min.js"></script>
+	<script type="text/javascript" src="/admin/js/nitai5pro/code.js"></script>
+</body>
+
+</html>

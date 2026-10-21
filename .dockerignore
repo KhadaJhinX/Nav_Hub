@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.DS_Store
+*.zip
+nav_hub*.tar.gz
+cache/*.json
+
+# 敏感/非运行期文件：不进镜像（host 侧保存在 /root/nav_private）
+数据库.sql
+install.sql
+授权码
+卡密.txt

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+	<meta name="author" content="小枫">
+	<title>友情链接 | <%= data.title %></title>
+	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-touch-fullscreen" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<link rel="stylesheet" type="text/css" href="/admin/css/materialdesignicons.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/bootstrap.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/animate.min.css">
+	<!--对话框插件css-->
+	<link rel="stylesheet" type="text/css" href="/admin/js/jquery-confirm/jquery-confirm.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/style.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/upload.css">
+</head>
+
+<body>
+	<div class="container-fluid">
+
+		<div class="row">
+			<div class="col-lg-12">
+				<div class="card">
+					<header class="card-header">
+						<div class="card-title">友情链接配置</div>
+					</header>
+					<div class="card-body">
+						<form class="config-form" id="friendsForm">
+							<div class="mb-3">
+								<label for="web_site_friends_maxLength" class="form-label">用户友情链接提交<span class="text-danger">字数</span></label>
+								<input class="form-control" type="number" id="web_site_friends_maxLength" name="friends_maxLength" placeholder="请输入用户提交字数">
+							</div>
+							<div class="mb-3">
+								<label for="web_site_limitAddFriendForm" class="form-label">用户友情链接提交<span class="text-danger">次数</span></label>
+								<input class="form-control" type="number" id="web_site_limitAddFriendForm" name="limitAddFriendForm" placeholder="请输入用户提交次数">
+							</div>
+							<div class="mb-3">
+								<button type="submit" class="btn btn-primary me-1">保 存</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			</div>
+
+			<div class="col-lg-12">
+				<div class="card">
+					<header class="card-header">
+						<div class="card-title">友情链接</div>
+					</header>
+					<div class="card-body">
+						<div class="card-btns mb-2-5">
+							<a class="btn btn-primary me-1" href="JavaScript:;" onclick="add()"><i class="mdi mdi-plus"></i> 新增</a>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-bordered">
+								<thead>
+									<tr class="text-center">
+										<th>编号</th>
+										<th>名称</th>
+										<th>介绍</th>
+										<th>链接</th>
+										<th>QQ</th>
+										<th>图片</th>
+										<th>IP</th>
+										<th>申请时间</th>
+										<th>操作</th>
+									</tr>
+								</thead>
+								<tbody id="ShowLinksTable"></tbody>
+							</table>
+						</div>
+						<ul class="pagination text-center" id="showPaginationDom"></ul>
+					</div>
+				</div>
+			</div>
+
+			<div class="col-lg-12">
+				<div class="card">
+					<header class="card-header">
+						<div class="card-title">友链申请列表</div>
+					</header>
+					<div class="card-body">
+						<div class="table-responsive">
+							<table class="table table-bordered">
+								<thead>
+									<tr class="text-center">
+										<th>编号</th>
+										<th>名称</th>
+										<th>介绍</th>
+										<th>链接</th>
+										<th>QQ</th>
+										<th>图片</th>
+										<th>IP</th>
+										<th>申请时间</th>
+										<th>操作</th>
+									</tr>
+								</thead>
+								<tbody id="hiddenLinksTable"></tbody>
+							</table>
+						</div>
+						<ul class="pagination text-center" id="hiddenPaginationDom"></ul>
+					</div>
+				</div>
+			</div>
+		</div>
+
+	</div>
+	<script type="text/javascript" src="/admin/js/jquery.min.js"></script>
+	<script type="text/javascript" src="/admin/js/popper.min.js"></script>
+	<script type="text/javascript" src="/admin/js/bootstrap.min.js"></script>
+	<!-- 引入dayjs -->
+	<script type="text/javascript" src="/admin/js/dayjs/dayjs.min.js"></script>
+	<script type="text/javascript" src="/admin/js/dayjs/utc.js"></script>
+	<script type="text/javascript" src="/admin/js/dayjs/timezone.js"></script>
+	<!-- 弹窗插件 -->
+	<script type="text/javascript" src="/admin/js/sweetalert.min.js"></script>
+	<!-- 懒加载插件 -->
+	<script type="text/javascript" src="/admin/js/lazyload.min.js"></script>
+	<!--引入notify插件js-->
+	<script type="text/javascript" src="/admin/js/bootstrap-notify.min.js"></script>
+	<!--对话框插件js-->
+	<script type="text/javascript" src="/admin/js/jquery-confirm/jquery-confirm.min.js"></script>
+
+	<script type="text/javascript" src="/admin/js/upload.js"></script>
+	<script type="text/javascript" src="/admin/js/main.min.js"></script>
+	<script type="text/javascript" src="/admin/js/nitai5pro/friends.js"></script>
+</body>
+
+</html>

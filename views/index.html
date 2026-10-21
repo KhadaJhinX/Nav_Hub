@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<script src="/assets/js/compatible.js"></script>
+	<script src="/assets/js/gt4.min.js"></script>
+	<script>
+		var myIp = '<%= ipTotalNumber %>'
+		window.todayIp = myIp
+	</script>
+	<meta charset="UTF-8">
+	<meta http-equiv="Content-Type" content="text/html">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge, chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+	<meta name="applicable-device" content="pc, mobile">
+	<meta name="renderer" content="webkit">
+	<meta name="force-rendering" content="webkit">
+	<title><%= title %></title>
+	<meta name="keywords" content="<%= keywords %>">
+	<meta name="description" content="<%= description %>">
+	<meta name="author" content="<%= author %>">
+	<meta property="og:type" content="index">
+	<meta property="og:title" content="<%= title %>">
+	<meta property="og:description" content="<%= description %>">
+	<link rel="shortcut icon" href="<%= icon %>" type="image/x-icon">
+	<meta property="og:image" content="/brand/logo-512.png">
+	<meta property="og:url" content="<%= domain %>">
+	<script type="module" crossorigin src="/assets/index-B65FkYUN.js"></script>
+	<link rel="stylesheet" crossorigin href="/assets/index-Bax6w25H.css">
+	<%- codeData.headCode %>
+	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
+</head>
+
+<body>
+	<div id="xf-seo-data" style="display: none;">
+		<h1><%= title %></h1>
+		<h3><%= description %></h3>
+		<p><%= keywords %></p>
+		<p><%= profile %></p>
+		<img src="<%= icon %>" alt="logo">
+		<a href="http://<%= domain %>" target="_blank" rel="noopener noreferrer"><%= domain %></a>
+	</div>
+	<div id="app"></div>
+	<noscript>
+		<h2 style="text-align: center; font-weight: bold; line-height: 100vh; color: skyblue;">请开启 JavaScript 后再访问该网站!</h2>
+	</noscript>
+	<div id="xf_captcha"></div>
+	<%- codeData.footerCode %>
+	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
+</body>
+
+</html>

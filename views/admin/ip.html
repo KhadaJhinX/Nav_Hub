@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+	<meta name="author" content="小枫">
+	<title>访问IP | <%= data.title %></title>
+	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-touch-fullscreen" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<link rel="stylesheet" type="text/css" href="/admin/css/materialdesignicons.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/bootstrap.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/animate.min.css">
+	<link rel="stylesheet" type="text/css" href="/admin/css/style.min.css">
+</head>
+
+<body>
+	<div class="container-fluid">
+
+		<div class="row">
+
+			<div class="col-lg-12">
+				<div class="card">
+					<header class="card-header">
+						<div class="card-title">IP列表</div>
+					</header>
+					<div class="card-body">
+						<div class="card-btns mb-2-5">
+							<a class="btn btn-cyan me-1" href="JavaScript:;" onclick="getIp('today')"><i class="mdi mdi-eye"></i> 今日IP</a>
+							<a class="btn btn-info me-1" href="JavaScript:;" onclick="getIp('aDay')"><i class="mdi mdi-eye"></i> 昨日IP</a>
+							<a class="btn btn-purple me-1" href="JavaScript:;" onclick="getIp('all')"><i class="mdi mdi-eye"></i> 所有访问IP</a>
+						</div>
+						<div class="table-responsive" id="loading-dom">
+							<table class="table table-bordered">
+								<thead>
+									<tr class="text-center">
+										<th>编号</th>
+										<th>访问IP</th>
+										<th>操作系统</th>
+										<th>访问时间</th>
+										<th>操作</th>
+									</tr>
+								</thead>
+								<tbody id="todayIP"></tbody>
+							</table>
+						</div>
+						<ul class="pagination text-center" id="paginationDom"></ul>
+					</div>
+				</div>
+			</div>
+		</div>
+
+	</div>
+	<script type="text/javascript" src="/admin/js/jquery.min.js"></script>
+	<script type="text/javascript" src="/admin/js/popper.min.js"></script>
+	<script type="text/javascript" src="/admin/js/bootstrap.min.js"></script>
+	<!-- 引入dayjs -->
+	<script type="text/javascript" src="/admin/js/dayjs/dayjs.min.js"></script>
+	<script type="text/javascript" src="/admin/js/dayjs/utc.js"></script>
+	<script type="text/javascript" src="/admin/js/dayjs/timezone.js"></script>
+	<!--引入notify插件js-->
+	<script type="text/javascript" src="/admin/js/bootstrap-notify.min.js"></script>
+	<!-- 引入ua识别插件 -->
+	<script type="text/javascript" src="/admin/js/ua-parser.min.js"></script>
+	<!--引入loading插件js-->
+	<script type="text/javascript" src="/admin/js/lyear-loading.js"></script>
+	<script type="text/javascript" src="/admin/js/main.min.js"></script>
+	<script type="text/javascript" src="/admin/js/nitai5pro/ip.js"></script>
+</body>
+
+</html>

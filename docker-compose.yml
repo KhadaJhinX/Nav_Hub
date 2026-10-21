@@ -1,0 +1,28 @@
+services:
+  nav-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nav-hub:latest
+    container_name: nav-hub
+    restart: unless-stopped
+    expose:
+      - "3001"
+    networks:
+      - kj_apps
+    mem_limit: 512m
+    cpus: 1
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=Asia/Shanghai
+      - NODE_ENV=production
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  kj_apps:
+    external: true

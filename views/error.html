@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="author" content="小枫">
+	<title><%= message %></title>
+	<link rel="shortcut icon" href="/brand/favicon.ico" type="image/x-icon">
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+		}
+
+		h1 {
+			margin-top: 35vh;
+			font-size: 4em;
+			font-weight: bold;
+			text-align: center;
+			color: #363636;
+		}
+
+		a {
+			display: block;
+			text-decoration: none;
+			-webkit-tap-highlight-color: transparent;
+			text-decoration: none;
+			text-align: center;
+			font-weight: bold;
+			background-color: #363636;
+			color: white;
+			border-radius: 5px;
+			font-size: 1.25em;
+			padding: .5em 1.2em;
+			width: 100px;
+			margin: .75em auto;
+			opacity: .75;
+			transition: opacity .35s;
+		}
+
+		a:hover {
+			opacity: 1;
+		}
+	</style>
+</head>
+
+<body>
+	<% if (error.status) { %>
+	<h1><%= error.status %></h1>
+	<% } else { %>
+	<h1>500</h1>
+	<% } %>
+	<a href="/" rel="noopener noreferrer">返回首页</a>
+</body>
+
+</html>
