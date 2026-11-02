@@ -1,0 +1,55 @@
+# 统一行尾为 LF，防止 Windows 编辑器把 CRLF 提交进 blob
+* text=auto eol=lf
+
+# 常见文本类型显式声明
+*.py     text eol=lf
+*.js     text eol=lf
+*.jsx    text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.html   text eol=lf
+*.css    text eol=lf
+*.scss   text eol=lf
+*.less   text eol=lf
+*.vue    text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.conf   text eol=lf
+*.sh     text eol=lf
+*.sql    text eol=lf
+*.env    text eol=lf
+Dockerfile text eol=lf
+Makefile   text eol=lf
+
+# Windows 批处理必须保留 CRLF
+*.bat    text eol=crlf
+*.ps1    text eol=crlf
+
+# 二进制不动
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.svg    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.eot    binary
+*.otf    binary
+*.zip    binary
+*.gz     binary
+*.tgz    binary
+*.tar    binary
+*.7z     binary
+*.db     binary
+*.sqlite binary
+*.exe    binary
+*.dll    binary
+*.so     binary
+*.dylib  binary
+*.wasm   binary
+*.pdf    binary
