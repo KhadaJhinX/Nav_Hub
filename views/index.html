@@ -4,10 +4,6 @@
 <head>
 	<script src="/assets/js/compatible.js"></script>
 	<script src="/assets/js/gt4.min.js"></script>
-	<script>
-		var myIp = '<%= ipTotalNumber %>'
-		window.todayIp = myIp
-	</script>
 	<meta charset="UTF-8">
 	<meta http-equiv="Content-Type" content="text/html">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge, chrome=1">
@@ -16,6 +12,19 @@
 	<meta name="renderer" content="webkit">
 	<meta name="force-rendering" content="webkit">
 	<title><%= title %>-KhadaJhin</title>
+	<script>
+		/* 前端 bundle 会二次覆盖 document.title（取站点名），这里保持「站名-KhadaJhin」 */
+		(function () {
+			function fixTitle() {
+				var t = document.title;
+				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
+			}
+			document.addEventListener('DOMContentLoaded', fixTitle);
+			window.addEventListener('load', fixTitle);
+			var tEl = document.querySelector('title');
+			if (tEl) new MutationObserver(fixTitle).observe(tEl, { childList: true });
+		})();
+	</script>
 	<meta name="keywords" content="<%= keywords %>">
 	<meta name="description" content="<%= description %>">
 	<meta name="author" content="<%= author %>">
@@ -23,10 +32,10 @@
 	<meta property="og:title" content="<%= title %>">
 	<meta property="og:description" content="<%= description %>">
 	<link rel="shortcut icon" href="<%= icon %>" type="image/x-icon">
-	<meta property="og:image" content="/brand/logo-512.png">
+	<meta property="og:image" content="/assets/images/nitai5pro.png">
 	<meta property="og:url" content="<%= domain %>">
-	<script type="module" crossorigin src="/assets/index-B65FkYUN.js"></script>
-	<link rel="stylesheet" crossorigin href="/assets/index-Bax6w25H.css">
+	<script type="module" crossorigin src="/assets/index-N3Uw3jJk.js"></script>
+	<link rel="stylesheet" crossorigin href="/assets/index-BHog2Mfw.css">
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
 </head>
@@ -37,12 +46,12 @@
 		<h3><%= description %></h3>
 		<p><%= keywords %></p>
 		<p><%= profile %></p>
-		<img src="<%= icon %>" alt="logo">
+		<img source="<%= icon %>" src="<%= icon %>" alt="网站logo">
 		<a href="http://<%= domain %>" target="_blank" rel="noopener noreferrer"><%= domain %></a>
 	</div>
 	<div id="app"></div>
 	<noscript>
-		<h2 style="text-align: center; font-weight: bold; line-height: 100vh; color: skyblue;">请开启 JavaScript 后再访问该网站!</h2>
+		<h2 style="text-align: center; font-weight: bold; line-height: 100vh; color: pink;">请开启 JavaScript 后再访问该网站!</h2>
 	</noscript>
 	<div id="xf_captcha"></div>
 	<%- codeData.footerCode %>

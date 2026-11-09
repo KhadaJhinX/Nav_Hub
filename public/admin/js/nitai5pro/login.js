@@ -2,9 +2,9 @@ var loader
 
 // 返回开发年份
 function getYears(developmentYear) {
-    const date = new Date()
-    const newYear = developmentYear !== date.getFullYear() ? developmentYear + ' - ' + date.getFullYear() : developmentYear
-    return newYear
+	const date = new Date()
+	const newYear = developmentYear !== date.getFullYear() ? developmentYear + ' - ' + date.getFullYear() : developmentYear
+	return newYear
 }
 
 $('#developmentYear').text(getYears(2025))
@@ -13,17 +13,8 @@ const captchaId = $('#xf_captcha').data('captcha-id') || null
 
 const $randomCopy = $('#randomCopy')
 
-$.ajax({
-	type: 'GET',
-	url: 'https://node.api.xfabe.com/api/wenan?type=json&textName=经典名言',
-	success: function (response) {
-		const { code, data } = response
-		$randomCopy.text(code === 200 ? data.text : '加载失败')
-	},
-	error: function () {
-		$randomCopy.text('加载失败')
-	}
-})
+// 每日一言改为本地固定文案（不再请求 node.api.xfabe.com）
+$randomCopy.text('心有猛虎，细嗅蔷薇')
 
 $(document).ajaxStart(function () {
 	$('button:submit').html('登录中...').attr('disabled', true)
@@ -37,6 +28,47 @@ $(document).ajaxStart(function () {
 		$('button:submit').html('立即登录').attr('disabled', false)
 	}
 })
+
+function getUrlParams() {
+	const search = window.location.search.substring(1)
+	const params = {}
+
+	if (!search) return params
+
+	search.split('&').forEach(param => {
+		let [key, value] = param.split('=')
+		key = safeDecode(key)
+		value = typeof value === 'undefined' ? '' : safeDecode(value)
+
+		// 合并重复参数为数组
+		if (params.hasOwnProperty(key)) {
+			params[key] = [].concat(params[key], value)
+		} else {
+			params[key] = value
+		}
+	})
+
+	return params
+}
+
+function safeDecode(component) {
+	try {
+		return decodeURIComponent(component.replace(/\+/g, ' '))
+	} catch {
+		return component
+	}
+}
+
+const params = getUrlParams()
+const $loginKeyDiv = $('#loginKeyDiv')
+
+if (params['adminKey']) {
+	console.log(params['adminKey'])
+	$('#adminKey').val(params['adminKey'])
+	$loginKeyDiv.show()
+} else {
+	$loginKeyDiv.remove()
+}
 
 $('.signin-form').on('submit', function (event) {
 	let that = this

@@ -5,7 +5,7 @@
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-	<meta name="author" content="小枫">
+	<meta name="author" content="KJ云">
 	<title>基础配置 | <%= data.title %></title>
 	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
 	<meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,9 +41,6 @@
 							</li>
 							<li class="nav-item">
 								<button class="nav-link" id="basic-personal" data-bs-toggle="tab" data-bs-target="#personal" type="button">个人信息</button>
-							</li>
-							<li class="nav-item">
-								<button class="nav-link" id="basic-authorized" data-bs-toggle="tab" data-bs-target="#authorized" type="button">授权信息</button>
 							</li>
 						</ul>
 						<form class="config-form" id="configForm">
@@ -104,6 +101,15 @@
 										</select>
 									</div>
 									<div class="mb-3">
+										<label class="thematicPattern">主题切换</label>
+										<select class="form-control selectpicker" name="thematicPattern" id="thematicPattern">
+											<option value="auto">默认</option>
+											<option value="day">白天</option>
+											<option value="night">夜间</option>
+										</select>
+										<small class="form-text">默认: 根据时间或者用户操作变化，第一次访问是白天模式</small>
+									</div>
+									<div class="mb-3">
 										<label class="web_site_isOn">网站开关</label>
 										<select class="form-control selectpicker" name="isOn" id="web_site_isOn">
 											<option value="1">开启</option>
@@ -122,6 +128,15 @@
 										<label for="web_site_captchaKey" class="form-label">极验行为验证KEY</label>
 										<input class="form-control" type="text" id="web_site_captchaKey" name="captchaKey" placeholder="请输入geetestKEY">
 										<small class="form-text">极验key, 不需要行为验证无需填写</small>
+									</div>
+									<div class="mb-3" style="display: none;">
+										<a class="btn btn-secondary me-1" href="JavaScript:;" id="testBehaviorVerification" rel="noopener noreferrer">行为验证测试</a>
+										<div class="gallery-grid mt-3">
+											<a class="gallery-item" href="JavaScript:;">
+												<img class="lazyload" data-src="./images/xingweiyanzheng.png" alt="行为验证" style="width: 200px;">
+											</a>
+										</div>
+										<small class="form-text">如果点击后没有显示滑动模块就代表行为验证的ID错误</small>
 									</div>
 								</div>
 								<div class="tab-pane fade" id="personal" aria-labelledby="basic-personal">
@@ -172,26 +187,7 @@
 										<input class="form-control" type="text" id="web_site_friendsBtnName" name="friendsBtnName" placeholder="请输入友情页底部按钮文字">
 									</div>
 								</div>
-								<div class="tab-pane fade" id="authorized" aria-labelledby="basic-authorized">
-									<div class="mb-3">
-										<label for="web_site_domain" class="form-label">授权域名</label>
-										<input class="form-control" type="text" id="web_site_domain" name="domain" placeholder="请输入授权域名" readonly>
-									</div>
-									<div class="mb-3">
-										<label for="web_site_qq" class="form-label">授权QQ</label>
-										<input class="form-control" type="text" id="web_site_qq" name="qq" placeholder="请输入授权QQ" readonly>
-									</div>
-									<div class="mb-3">
-										<label for="web_site_km" class="form-label">授权卡密</label>
-										<input class="form-control" type="text" id="web_site_km" name="km" placeholder="请输入授权卡密" readonly>
-									</div>
-									<div class="mb-3">
-										<label for="web_site_key" class="form-label">授权KEY</label>
-										<input class="form-control" type="text" id="web_site_key" name="key" placeholder="请输入授权秘钥" readonly>
-										<small class="form-text">通过<a href="https://auth.nitai5pro.xfabe.com" target="_blank" rel="noopener noreferrer">https://auth.nitai5pro.xfabe.com</a>网站校验卡密成功后生成的秘钥</small>
-									</div>
-								</div>
-							</div>
+</div>
 							<div class="mb-3">
 								<button type="submit" class="btn btn-primary me-1">保 存</button>
 							</div>
@@ -207,6 +203,8 @@
 	<script type="text/javascript" src="/admin/js/jquery.min.js"></script>
 	<script type="text/javascript" src="/admin/js/popper.min.js"></script>
 	<script type="text/javascript" src="/admin/js/bootstrap.min.js"></script>
+	<!-- 懒加载插件 -->
+	<script type="text/javascript" src="/admin/js/lazyload.min.js"></script>
 	<!--日期选择器js-->
 	<script type="text/javascript" src="/admin/js/bootstrap-datepicker/bootstrap-datepicker.min.js"></script>
 	<script type="text/javascript" src="/admin/js/bootstrap-datepicker/locales/bootstrap-datepicker.zh-CN.min.js"></script>
@@ -223,6 +221,7 @@
 	<script type="text/javascript" src="/admin/js/bootstrap-select/i18n/defaults-zh_CN.min.js"></script>
 	<script type="text/javascript" src="/admin/js/upload.js"></script>
 	<script type="text/javascript" src="/admin/js/main.min.js"></script>
+	<script type="text/javascript" src="/assets/js/gt4.min.js"></script>
 	<script type="text/javascript" src="/admin/js/nitai5pro/config.js"></script>
 </body>
 

@@ -8,8 +8,11 @@ WORKDIR /app
 # 注意：bin/www.js 运行期 require('colors-console')，而它在 devDependencies，
 # 因此必须 --include=dev 安装完整依赖，否则启动即 MODULE_NOT_FOUND。
 COPY package.json package-lock.json ./
-RUN npm install --registry=https://registry.npmmirror.com --include=dev --no-audit --no-fund \
-    && npm cache clean --force
+# node-word-detection 是原生模块（敏感词过滤），需要临时编译链
+RUN apk add --no-cache --virtual .build-deps python3 make g++ \
+    && npm install --registry=https://registry.npmmirror.com --include=dev --no-audit --no-fund \
+    && npm cache clean --force \
+    && apk del .build-deps
 
 # 应用代码（含 public 静态资源、brand 品牌资源、views）
 COPY . .

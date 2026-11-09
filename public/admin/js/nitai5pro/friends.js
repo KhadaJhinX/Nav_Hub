@@ -145,6 +145,9 @@ function getFriendsFn(pageNum = 1) {
 			threshold: 0
 		})
 
+		// 渲染工具
+		renderTooltip()
+
 		// 计算总页数
 		totalPage = data.total && data.total > 0 ? Math.ceil(data.total / pageSize) : 1
 
@@ -483,7 +486,7 @@ function getHiddenFriendsFn(pageNum = 1) {
 				<td>${formattedTime}</td>
 				<td>
 					<div class="btn-group btn-group-sm">
-						<a class="btn btn-default" href="JavaScript:;" data-bs-toggle="tooltip" title="显示" onclick="show(${item.id})"><i class="mdi mdi-check-bold"></i></a>
+						<a class="btn btn-default" href="JavaScript:;" data-bs-toggle="tooltip" title="通过" onclick="show(${item.id})"><i class="mdi mdi-check-bold"></i></a>
 						<a class="btn btn-default" href="JavaScript:;" data-bs-toggle="tooltip" title="移除" onclick="delHidden(${item.id})"><i class="mdi mdi-window-close"></i></a>
 					</div>
 				</td>
@@ -498,6 +501,9 @@ function getHiddenFriendsFn(pageNum = 1) {
 			rootMargin: '100px',
 			threshold: 0
 		})
+
+		// 渲染工具
+		renderTooltip()
 
 		// 计算总页数
 		hiddenTotalPage = data.total && data.total > 0 ? Math.ceil(data.total / hiddenPageSize) : 1

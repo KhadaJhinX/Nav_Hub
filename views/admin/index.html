@@ -5,7 +5,7 @@
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-	<meta name="author" content="小枫">
+	<meta name="author" content="KJ云">
 	<title>后台首页 | <%= data.title %></title>
 	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
 	<meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
 				<!-- logo -->
 				<div id="logo" class="sidebar-header">
 					<a href="JavaScript:;">
-						<img id="myLogo" src="/brand/logo-256.png" title="<%= data.title %>" alt="logo" style="width: 180px; height: auto;">
+						<img id="myLogo" src="/brand/logo-256.png" title="<%= data.title %>" alt="logo" style="height: 48px; width: auto; max-width: 200px;">
 					</a>
 				</div>
 				<div class="lyear-layout-sidebar-info lyear-scroll">
@@ -36,7 +36,7 @@
 
 						<ul class="nav-drawer">
 							<li class="nav-item active">
-								<a class="multitabs" href="./main.html" id="default-page" data-home="true">
+								<a class="multitabs" href="./main.html" id="default-page" data-home="true" rel="noopener noreferrer">
 									<i class="mdi mdi-home-city-outline"></i>
 									<span>后台首页</span>
 								</a>
@@ -47,26 +47,32 @@
 									<span>网站配置</span>
 								</a>
 								<ul class="nav nav-subnav">
-									<li> <a class="multitabs" href="./config.html">基础配置</a> </li>
-									<li> <a class="multitabs" href="./navigation.html">首页导航</a> </li>
-									<li> <a class="multitabs" href="./recreation.html">娱乐配置</a> </li>
-									<li> <a class="multitabs" href="./site.html">旗下站点</a> </li>
+									<li> <a class="multitabs" rel="noopener noreferrer" href="./config.html">基础配置</a> </li>
+									<li> <a class="multitabs" rel="noopener noreferrer" href="./homeConfig.html">首页配置</a> </li>
+									<li> <a class="multitabs" rel="noopener noreferrer" href="./recreation.html">娱乐配置</a> </li>
+									<li> <a class="multitabs" rel="noopener noreferrer" href="./site.html">旗下站点</a> </li>
 								</ul>
 							</li>
 							<li class="nav-item">
-								<a class="multitabs" href="./friends.html">
+								<a class="multitabs" href="./sponsor.html" rel="noopener noreferrer">
+									<i class="mdi mdi-clover"></i>
+									<span>赞助配置</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="multitabs" href="./friends.html" rel="noopener noreferrer">
 									<i class="mdi mdi-link"></i>
 									<span>友情链接</span>
 								</a>
 							</li>
 							<li class="nav-item">
-								<a class="multitabs" href="./ip.html">
+								<a class="multitabs" href="./ip.html" rel="noopener noreferrer">
 									<i class="mdi mdi-account-eye-outline"></i>
-									<span>访问IP</span>
+									<span>访问信息</span>
 								</a>
 							</li>
 							<li class="nav-item">
-								<a class="multitabs" href="./code.html">
+								<a class="multitabs" href="./code.html" rel="noopener noreferrer">
 									<i class="mdi mdi-file-code-outline"></i>
 									<span>自定义代码</span>
 								</a>
@@ -77,7 +83,7 @@
 					<div class="sidebar-footer">
 						<p class="copyright">
 							<span>Copyright &copy; <span id="developmentYear"></span>. </span>
-							<a target="_blank" href="https://www.xfabe.com" rel="noopener noreferrer">小枫网络</a>
+							<span>KJ云</span>
 							<span> All rights reserved.</span>
 						</p>
 					</div>
@@ -101,21 +107,6 @@
 
 					<ul class="navbar-right d-flex align-items-center">
 						<!--顶部消息部分-->
-						<li class="dropdown dropdown-notice">
-							<span data-bs-toggle="dropdown" class="position-relative icon-item" id="clcikNotice">
-								<i class="mdi mdi-bell-outline fs-5"></i>
-								<span class="position-absolute translate-middle badge bg-danger" id="isNotice" style="opacity: 0; transition: opacity .35s;">1</span>
-							</span>
-							<div class="dropdown-menu dropdown-menu-end">
-								<div class="lyear-notifications">
-									<div class="lyear-notifications-title d-flex justify-content-between" data-stopPropagation="true">
-										<span>更新日志</span>
-										<a href="https://auth.nitai5pro.xfabe.com/" target="_blank" rel="noopener noreferrer">查看全部</a>
-									</div>
-									<div class="lyear-notifications-info lyear-scroll" id="update-dom"></div>
-								</div>
-							</div>
-						</li>
 						<!--End 顶部消息部分-->
 						<!--切换主题配色-->
 						<li class="dropdown dropdown-skin">
@@ -182,6 +173,18 @@
 										<span>清空缓存</span>
 									</a>
 								</li>
+								<li>
+									<a class="dropdown-item" href="JavaScript:;" id="restartProject">
+										<i class="mdi mdi-restart"></i>
+										<span>重启项目</span>
+									</a>
+								</li>
+								<li>
+									<a class="dropdown-item" href="JavaScript:;" id="closedProject">
+										<i class="mdi mdi-power"></i>
+										<span>关闭项目</span>
+									</a>
+								</li>
 								<li class="dropdown-divider"></li>
 								<li>
 									<a class="dropdown-item" href="javascript:void(0)" id="logInOut">
@@ -214,6 +217,8 @@
 	<script type="text/javascript" src="/admin/js/perfect-scrollbar.min.js"></script>
 	<script type="text/javascript" src="/admin/js/bootstrap-multitabs/multitabs.min.js"></script>
 	<script type="text/javascript" src="/admin/js/jquery.cookie.min.js"></script>
+	<!--引入loading插件js-->
+	<script type="text/javascript" src="js/lyear-loading.js"></script>
 	<script type="text/javascript" src="/admin/js/index.min.js"></script>
 	<script type="text/javascript" src="/admin/js/nitai5pro/index.js"></script>
 </body>

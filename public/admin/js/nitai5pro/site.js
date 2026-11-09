@@ -84,10 +84,10 @@ async function getSite() {
 			tr += `
 				<tr class="text-center align-middle">
 					<td>${item.id}</td>
-					<td>${item.name}</td>
+					<td style="min-width: 150px;">${item.name}</td>
 					<td><a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.link}</a></td>
 					<td>
-						${item.img ? `<img class="lazyload" data-src="${item.img}" style="height: 100px;">` : '<p style="height: 100px; line-height: 100px;">默认</p>'}
+						${item.img ? `<img class="lazyload" data-src="${item.img}" style="border: 1px solid #ccc; border-radius: 5px; max-height: 120px; min-width: 150px">` : '<p style="max-height: 100px; line-height: 100px;">默认</p>'}
 					</td>
 					<td>
 						<div class="btn-group btn-group-sm">
@@ -117,6 +117,8 @@ async function getSite() {
 			rootMargin: '100px',
 			threshold: 0
 		})
+		// 渲染工具
+		renderTooltip()
 	} catch (error) {
 		showNotify('服务器有误', 'danger', 5000, 'mdi mdi-alert', 'top', 'right')
 		console.error('服务器有误: ', error)

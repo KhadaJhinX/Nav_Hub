@@ -5,7 +5,7 @@
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-	<meta name="author" content="小枫">
+	<meta name="author" content="KJ云">
 	<title>登陆 | <%= data.title %></title>
 	<link rel="shortcut icon" type="image/x-icon" href="<%= data.icon %>">
 	<meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,7 +25,7 @@
 
 <body class="bg-white overflow-x-hidden">
 	<div class="row bg-white vh-100">
-		<div class="col-md-6 col-lg-7 col-xl-8 d-none d-md-block" style="background-image: url('/admin/images/login-bg-6.jpg'); background-size: cover; position: relative;">
+		<div class="col-md-6 col-lg-7 col-xl-8 d-none d-md-block" style="background-image: url('/admin/images/login-bg-7.jpg'); background-size: cover; position: relative;">
 			<div class="d-flex vh-100">
 				<div class="p-5 align-self-end">
 					<h3 class="text-white" style="text-shadow: 0 0 1px rgba(0, 0, 0, .5);">欢迎使用 <%= data.title %></h3>
@@ -39,7 +39,7 @@
 			<div class="p-5">
 				<div class="text-center">
 					<a href="JavaScript:void(0);">
-						<img alt="KJ云导航" src="/brand/logo-256.png" style="height: 72px; width: auto;">
+						<img alt="logo" src="/brand/logo-256.png" style="height: 64px; width: auto;">
 					</a>
 				</div>
 				<p class="text-center text-muted"><small>请使用您的账号登录系统</small></p>
@@ -55,11 +55,16 @@
 						<input type="password" class="form-control" id="password" name="password" placeholder="请输入您的密码" autocomplete="off" required>
 					</div>
 
+					<div class="mb-3" id="loginKeyDiv">
+						<label for="adminKey">登陆秘钥</label>
+						<input type="text" class="form-control" id="adminKey" name="adminKey" placeholder="请输入您的登陆秘钥" autocomplete="off" required>
+					</div>
+
 					<div class="mb-3 d-grid">
 						<button class="btn btn-primary" type="submit">立即登录</button>
 					</div>
 				</form>
-				<p class="text-center text-muted mt-3">Copyright &copy; <span id="developmentYear"></span> KJ云导航. All right reserved</p>
+				<p class="text-center text-muted mt-3">Copyright &copy; <span id="developmentYear"></span> KJ云. All right reserved</p>
 			</div>
 		</div>
 	</div>

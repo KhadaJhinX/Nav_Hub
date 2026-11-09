@@ -94,7 +94,7 @@ async function secondaryCheck(req, res, next) {
   try {
     const cfg = await readConfig(true);
     if (!Object.keys(cfg).length) {
-      return res.status(400).render('auth', { msg: 'xf_config表不得为空' });
+      return res.status(500).type('text/plain; charset=utf-8').send('站点配置缺失: xf_config 表为空');
     }
     req.configData = pickSiteFields(cfg);
     req.checkKeyInfo = {

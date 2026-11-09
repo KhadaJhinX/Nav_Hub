@@ -105,6 +105,9 @@ async function getList(tableDom, api, callback) {
 		}
 
 		callback(data)
+
+		// 渲染工具
+		renderTooltip()
 	} catch (error) {
 		showNotify('服务器有误', 'danger', 5000, 'mdi mdi-alert', 'top', 'right')
 		console.log(error)
