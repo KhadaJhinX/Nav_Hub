@@ -76,8 +76,9 @@ async function weather(res) {
 }
 
 function wenan(res) {
-  const text = QUOTES[dayIndex() % QUOTES.length];
-  send(res, { code: 200, msg: '获取成功', data: { title: TITLE, text: text + '\r' } }, 3600);
+  // 随机返回，保证前端「刷新一言」每次都能拿到不同文案（不缓存）
+  const text = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  send(res, { code: 200, msg: '获取成功', data: { title: TITLE, text: text + '\r' } }, 0);
 }
 
 http.createServer((req, res) => {
