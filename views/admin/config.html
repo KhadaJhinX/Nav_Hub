@@ -42,6 +42,9 @@
 							<li class="nav-item">
 								<button class="nav-link" id="basic-personal" data-bs-toggle="tab" data-bs-target="#personal" type="button">个人信息</button>
 							</li>
+							<li class="nav-item">
+								<button class="nav-link" id="basic-authorized" data-bs-toggle="tab" data-bs-target="#authorized" type="button">授权信息</button>
+							</li>
 						</ul>
 						<form class="config-form" id="configForm">
 							<div class="tab-content">
@@ -185,6 +188,26 @@
 									<div class="mb-3">
 										<label for="web_site_friendsBtnName" class="form-label">友情页底部按钮文字</label>
 										<input class="form-control" type="text" id="web_site_friendsBtnName" name="friendsBtnName" placeholder="请输入友情页底部按钮文字">
+									</div>
+								</div>
+								<div class="tab-pane fade" id="authorized" aria-labelledby="basic-authorized">
+									<div class="mb-3">
+										<label for="web_site_domain" class="form-label">授权域名</label>
+										<input class="form-control" type="text" id="web_site_domain" name="domain" placeholder="请输入授权域名">
+										<small class="form-text">站点绑定的授权域名</small>
+									</div>
+									<div class="mb-3">
+										<label for="web_site_qq" class="form-label">授权QQ</label>
+										<input class="form-control" type="text" id="web_site_qq" name="qq" placeholder="请输入授权QQ">
+									</div>
+									<div class="mb-3">
+										<label for="web_site_km" class="form-label">授权卡密</label>
+										<input class="form-control" type="text" id="web_site_km" name="km" placeholder="请输入授权卡密">
+									</div>
+									<div class="mb-3">
+										<label for="web_site_key" class="form-label">授权KEY</label>
+										<input class="form-control" type="text" id="web_site_key" name="key" placeholder="请输入授权秘钥">
+										<small class="form-text">正版用户的授权秘钥，可在作者授权站查看；本站已解除校验，仅作记录展示</small>
 									</div>
 								</div>
 </div>
