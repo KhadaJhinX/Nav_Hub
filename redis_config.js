@@ -4,7 +4,7 @@ module.exports = {
 	 * 一定要先去宝塔下载redis才能把下面的isON参数设置为true
 	 */
 	// 是否连接redis
-	isON: false,
+	isON: true,
 	// redis 服务器地址
 	host: 'localhost',
 	// redis 端口(默认6379)
