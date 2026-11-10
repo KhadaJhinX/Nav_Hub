@@ -48,9 +48,15 @@ function dayIndex() {
 let wxCache = { at: 0, body: null };
 
 function send(res, obj, maxAge) {
+  // 注意：maxAge=0 必须真的不缓存（原来的 `maxAge || 600` 会把 0 变成 600）
+  var cc = (maxAge === undefined || maxAge === null)
+    ? 'public, max-age=600'
+    : (maxAge <= 0 ? 'no-store, no-cache, must-revalidate, max-age=0' : 'public, max-age=' + maxAge);
   res.writeHead(200, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'public, max-age=' + (maxAge || 600),
+    'Cache-Control': cc,
+    'Pragma': 'no-cache',
+    'Expires': '0',
   });
   res.end(JSON.stringify(obj));
 }
