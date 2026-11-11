@@ -66,44 +66,41 @@
 	<div id="xf_captcha"></div>
 	<%- codeData.footerCode %>
 	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
-	<!-- KJ-FIX: 赞助入口兜底（修复桌面小窗口下预览框内卡片按钮在可视区外、点击无反应） -->
-	<a id="kj-sponsor-fab" href="/Sponsor" title="赞助支持" aria-label="赞助支持">☕</a>
-	<style>
-		#kj-sponsor-fab{position:fixed;right:18px;bottom:92px;z-index:9998;width:44px;height:44px;
-			border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;
-			text-decoration:none;background:rgba(255,255,255,.94);
-			box-shadow:0 6px 18px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.06);transition:transform .2s}
-		#kj-sponsor-fab:hover{transform:translateY(-2px)}
-		.xf-night #kj-sponsor-fab{background:rgba(40,42,50,.94)}
-		@media screen and (max-width:1079px){#kj-sponsor-fab{display:none}}
-		/* KJ-FIX: 窗口不高时压缩赞助页表单间距，让「提 交」落在预览框可视区内 */
-		@media screen and (max-height:900px){
-			.sponsor-box .form-container{padding:10px 12px !important}
-			.sponsor-box .form-group{margin-bottom:10px !important}
-			.sponsor-box .form-submit-btn{margin-top:6px !important}
-		}
-	</style>
 	<script>
 	(function(){
-		var fab = document.getElementById('kj-sponsor-fab');
-		function sync(){ if (fab && location.pathname.indexOf('/Sponsor') === 0) fab.style.display = 'none'; }
-		sync(); window.addEventListener('popstate', sync);
-		// 兜底：点了赞助按钮但路由没跳转时，强制进入赞助页
-		document.addEventListener('pointerup', function(ev){
-			var t = ev.target;
-			if (!t || !t.closest) return;
-			if (!t.closest('.btn-zanzhu')) return;
-			var before = location.pathname;
-			setTimeout(function(){ if (location.pathname === before) location.assign('/Sponsor'); }, 350);
-		}, true);
-		// 进入赞助页后把表单滚到可视区中部，避免「提 交」被预览框裁掉
-		function scrollForm(){
-			if (location.pathname.indexOf('/Sponsor') !== 0) return;
-			var bez = document.querySelector('.xf-device-bezel');
-			var form = document.querySelector('.sponsor-box');
-			if (bez && form) bez.scrollTop = Math.max(0, form.offsetTop - 30);
+		/* KJ-FIX: 赞助页表单默认被折叠（组件把 .sponsor-box 内联高度设为 0），
+		   这里强制展开并滚动到表单，避免「点击赞助没反应 / 看不到表单」。 */
+		function ensureOpen(){
+			var box=document.querySelector('.sponsor-box');
+			if(box){ box.style.setProperty('height','auto','important'); box.style.setProperty('overflow','visible','important'); }
+			return box;
 		}
-		setTimeout(scrollForm, 900); setTimeout(scrollForm, 2000);
+		function gotoForm(){
+			if(location.pathname.indexOf('/Sponsor')!==0) return;
+			var box=ensureOpen(); if(!box) return;
+			var bez=document.querySelector('.xf-device-bezel');
+			if(!bez) return;
+			var top=box.getBoundingClientRect().top-bez.getBoundingClientRect().top;
+			bez.scrollTop=Math.max(0, bez.scrollTop+top-8);
+		}
+		// 兜底：首页卡片里的赞助按钮若因预览框裁切点不到，强制进入赞助页
+		document.addEventListener('pointerup',function(ev){
+			var t=ev.target;
+			if(!(t&&t.closest&&t.closest('.btn-zanzhu'))) return;
+			var before=location.pathname;
+			setTimeout(function(){ if(location.pathname===before) location.assign('/Sponsor'); },350);
+		},true);
+		// 点击「点击赞助」：组件本身只是切换折叠，这里改成滚动到表单（表单已常展开）
+		document.addEventListener('pointerup',function(ev){
+			var t=ev.target;
+			if(t&&t.closest&&t.closest('.sponsorship')){ setTimeout(function(){ ensureOpen(); gotoForm(); }, 60); }
+		},true);
+		// SPA 路由切换 + 首屏
+		['pushState','replaceState'].forEach(function(m){
+			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(gotoForm,120); return r; };
+		});
+		window.addEventListener('popstate',function(){ setTimeout(gotoForm,120); });
+		setTimeout(gotoForm,600); setTimeout(gotoForm,1500); setTimeout(gotoForm,2600);
 	})();
 	</script>
 </body>
