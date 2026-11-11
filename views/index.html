@@ -41,6 +41,12 @@
 	<style>
 		/* KJ-FIX: 赞助页表单容器高度塌陷，导致「赞助名单」盖住输入框与提交按钮 */
 		.sponsor-box { height: auto !important; overflow: visible !important; }
+		/* KJ-FIX: 桌面端手机预览框写死 780px 高，大屏上正文被裁在框内，
+		   底部按钮（赞助/提交）落在可视区外，点击像是"没反应"。这里让框跟随视口高度。 */
+		@media screen and (min-width: 1080px) {
+			.xf-device-box { height: calc(100vh - 56px) !important; max-height: 1100px; }
+			.xf-device-box .xf-device-bezel { height: 97% !important; }
+		}
 	</style>
 </head>
 
