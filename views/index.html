@@ -38,6 +38,10 @@
 	<link rel="stylesheet" crossorigin href="/assets/index-BHog2Mfw.css">
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
+	<style>
+		/* KJ-FIX: 赞助页表单容器高度塌陷，导致「赞助名单」盖住输入框与提交按钮 */
+		.sponsor-box { height: auto !important; overflow: visible !important; }
+	</style>
 </head>
 
 <body>
