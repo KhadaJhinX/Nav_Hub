@@ -69,6 +69,26 @@
 	<div id="xf_captcha"></div>
 	<%- codeData.footerCode %>
 	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
+<script>
+/* KJ-PATCH: 赞助表单展开兜底 —— 仅当作者原逻辑未能展开时按内容高度补正，不改动原交互 */
+(function(){
+  function onDocClick(ev){
+    var el = ev.target;
+    while (el && el.nodeType === 1 && el !== document.body && !(el.classList && el.classList.contains('sponsorship'))) el = el.parentNode;
+    if (!el || el.nodeType !== 1) return;
+    var box = document.querySelector('.sponsor-box');
+    if (!box) return;
+    if (box.getBoundingClientRect().height > 8) return;   /* 点击前已展开 = 用户要收起，不干预 */
+    var n = 0;
+    var iv = setInterval(function(){
+      if (++n > 25) { clearInterval(iv); return; }
+      if (box.getBoundingClientRect().height > 8) { clearInterval(iv); return; }
+      if (box.scrollHeight > 8) box.style.height = box.scrollHeight + 'px';
+    }, 60);
+  }
+  document.addEventListener('click', onDocClick, true);
+})();
+</script>
 </body>
 
 </html>
