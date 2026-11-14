@@ -42,8 +42,6 @@
 	<style>
 		/* KJ-FIX: 赞助页表单容器高度塌陷，导致「赞助名单」盖住输入框与提交按钮 */
 		.sponsor-box { height: auto !important; overflow: visible !important; }
-		@keyframes kjPulse{0%{box-shadow:0 0 0 0 rgba(255,196,0,.55)}100%{box-shadow:0 0 0 14px rgba(255,196,0,0)}}
-		.kj-pulse{animation:kjPulse .8s ease-out 2;border-radius:1em}
 		/* KJ-FIX: 「点击赞助」按钮保留 */
 		/* KJ-FIX: 桌面端手机预览框写死 780px 高，大屏上正文被裁在框内，
 		   底部按钮（赞助/提交）落在可视区外，点击像是"没反应"。这里让框跟随视口高度。 */
@@ -90,49 +88,28 @@
 	<%- codeData.footerCode %>
 	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
 	<script>
-	(function(){
-		/* KJ-FIX: 赞助页兜底。组件把展开高度缓存成 o.value（挂载时 clientHeight），
-		   若量到 0 就会一直保持 0 高 —— 表单看不见。这里用 inline !important 强制展开，
-		   与组件/缓存版本无关；「点击赞助」按钮保留，点击后滚动到表单并聚焦。 */
-		function box(){ return document.querySelector('.sponsor-box'); }
-		function open(){
-			var b=box(); if(!b) return null;
-			b.style.setProperty('height','auto','important');
-			b.style.setProperty('overflow','visible','important');
+	(function () {
+		/* KJ-FIX: 赞助页表单容器被组件内联 height:0 折叠（展开高度在挂载时测量为 0），
+		   这里强制展开；「点击赞助」按钮保留，点击后滚动到表单并聚焦昵称输入框。 */
+		function open() {
+			var b = document.querySelector('.sponsor-box');
+			if (!b) return null;
+			b.style.setProperty('height', 'auto', 'important');
+			b.style.setProperty('overflow', 'visible', 'important');
 			return b;
 		}
-		function onSponsor(){ return location.pathname.indexOf('/Sponsor')===0; }
-		function reveal(){
-			if(!onSponsor()) return;
-			var b=open(); if(!b) return;
-			var bez=document.querySelector('.xf-device-bezel');
-			if(bez){
-				var top=b.getBoundingClientRect().top-bez.getBoundingClientRect().top;
-				if(top<0||top>bez.clientHeight-200){ bez.scrollTop=Math.max(0,bez.scrollTop+top-12); }
-			}
-			var u=document.querySelector('#username');
-			if(u){ try{u.focus({preventScroll:true});}catch(e){u.focus();} }
-		}
-		function fit(){
-			if(!onSponsor()) return;
-			var b=box(), bez=document.querySelector('.xf-device-bezel');
-			if(!b||!bez) return;
-			var bb=b.getBoundingClientRect(), zb=bez.getBoundingClientRect();
-			if(bb.bottom>zb.bottom-12){ bez.scrollTop += (bb.bottom-zb.bottom)+20; }
-			else if(bb.top<zb.top+12){ bez.scrollTop = Math.max(0,bez.scrollTop-(zb.top-bb.top)+20); }
-		}
-		document.addEventListener('click',function(ev){
-			var t=ev.target&&ev.target.closest?ev.target.closest('.sponsorship'):null;
-			if(!t) return;
-			setTimeout(reveal,60);
-		},false);
-		['pushState','replaceState'].forEach(function(m){
-			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(function(){open();fit();},120); return r; };
-		});
-		window.addEventListener('popstate',function(){ setTimeout(function(){open();fit();},120); });
-		[0,300,900,1800,3200].forEach(function(t){ setTimeout(function(){open();fit();},t); });
-		try{ new MutationObserver(function(){ if(onSponsor()){ open(); fit(); } }).observe(document.body,{childList:true,subtree:true});
-		var n=0, timer=setInterval(function(){ if(onSponsor()){ open(); fit(); } if(++n>30) clearInterval(timer); },500); }catch(e){}
+		document.addEventListener('click', function (ev) {
+			var t = ev.target && ev.target.closest ? ev.target.closest('.sponsorship') : null;
+			if (!t) return;
+			setTimeout(function () {
+				var b = open(); if (!b) return;
+				b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+				var u = document.querySelector('#username');
+				if (u) { try { u.focus({ preventScroll: true }); } catch (e) { u.focus(); } }
+			}, 60);
+		}, false);
+		open();
+		[0, 300, 900, 1800].forEach(function (t) { setTimeout(open, t); });
 	})();
 	</script>
 </body>
