@@ -19,6 +19,7 @@
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
 			}
+			document.documentElement.setAttribute('data-kjbuild','20261114b');
 			document.addEventListener('DOMContentLoaded', fixTitle);
 			window.addEventListener('load', fixTitle);
 			var tEl = document.querySelector('title');
