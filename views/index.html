@@ -112,17 +112,26 @@
 			var u=document.querySelector('#username');
 			if(u){ try{u.focus({preventScroll:true});}catch(e){u.focus();} }
 		}
+		function fit(){
+			if(!onSponsor()) return;
+			var b=box(), bez=document.querySelector('.xf-device-bezel');
+			if(!b||!bez) return;
+			var bb=b.getBoundingClientRect(), zb=bez.getBoundingClientRect();
+			if(bb.bottom>zb.bottom-12){ bez.scrollTop += (bb.bottom-zb.bottom)+20; }
+			else if(bb.top<zb.top+12){ bez.scrollTop = Math.max(0,bez.scrollTop-(zb.top-bb.top)+20); }
+		}
 		document.addEventListener('click',function(ev){
 			var t=ev.target&&ev.target.closest?ev.target.closest('.sponsorship'):null;
 			if(!t) return;
 			setTimeout(reveal,60);
 		},false);
 		['pushState','replaceState'].forEach(function(m){
-			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(open,120); return r; };
+			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(function(){open();fit();},120); return r; };
 		});
-		window.addEventListener('popstate',function(){ setTimeout(open,120); });
-		[0,300,900,1800,3200].forEach(function(t){ setTimeout(open,t); });
-		try{ new MutationObserver(function(){ if(onSponsor()) open(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+		window.addEventListener('popstate',function(){ setTimeout(function(){open();fit();},120); });
+		[0,300,900,1800,3200].forEach(function(t){ setTimeout(function(){open();fit();},t); });
+		try{ new MutationObserver(function(){ if(onSponsor()){ open(); fit(); } }).observe(document.body,{childList:true,subtree:true});
+		var n=0, timer=setInterval(function(){ if(onSponsor()){ open(); fit(); } if(++n>30) clearInterval(timer); },500); }catch(e){}
 	})();
 	</script>
 </body>
