@@ -41,6 +41,9 @@
 	<style>
 		/* KJ-FIX: 赞助页表单容器高度塌陷，导致「赞助名单」盖住输入框与提交按钮 */
 		.sponsor-box { height: auto !important; overflow: visible !important; }
+		@keyframes kjPulse{0%{box-shadow:0 0 0 0 rgba(255,196,0,.55)}100%{box-shadow:0 0 0 14px rgba(255,196,0,0)}}
+		.kj-pulse{animation:kjPulse .8s ease-out 2;border-radius:1em}
+		/* KJ-FIX: 「点击赞助」按钮保留 */
 		/* KJ-FIX: 桌面端手机预览框写死 780px 高，大屏上正文被裁在框内，
 		   底部按钮（赞助/提交）落在可视区外，点击像是"没反应"。这里让框跟随视口高度。 */
 		@media screen and (min-width: 1080px) {
@@ -48,6 +51,25 @@
 			.xf-device-box .xf-device-bezel { height: 97% !important; }
 		}
 	</style>
+	<script>
+		/*
+		 * KJ-FIX: 天气缓存版本闸门。
+		 * 前端 store 会把 /api/weather 的结果按「天」缓存在 localStorage.weatherCache，
+		 * 同一天内命中缓存就直接返回、不再请求接口。所以后端定位逻辑一改
+		 * （「新乡」写死 → 按访问者 IP 定位 / 焦作兜底），老缓存会继续顶到当天结束，
+		 * 表现就是「改了没生效」。这里加一个版本标记：版本号变了就清一次旧缓存。
+		 * 以后动天气逻辑，把 V 改掉即可让所有访客自动失效一次。
+		 */
+		(function () {
+			try {
+				var V = '2026-11-13-geoip';
+				if (localStorage.getItem('kjWeatherCacheV') !== V) {
+					localStorage.removeItem('weatherCache');
+					localStorage.setItem('kjWeatherCacheV', V);
+				}
+			} catch (e) { }
+		})();
+	</script>
 </head>
 
 <body>
@@ -68,39 +90,39 @@
 	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
 	<script>
 	(function(){
-		/* KJ-FIX: 赞助页表单默认被折叠（组件把 .sponsor-box 内联高度设为 0），
-		   这里强制展开并滚动到表单，避免「点击赞助没反应 / 看不到表单」。 */
-		function ensureOpen(){
-			var box=document.querySelector('.sponsor-box');
-			if(box){ box.style.setProperty('height','auto','important'); box.style.setProperty('overflow','visible','important'); }
-			return box;
+		/* KJ-FIX: 赞助页兜底。组件把展开高度缓存成 o.value（挂载时 clientHeight），
+		   若量到 0 就会一直保持 0 高 —— 表单看不见。这里用 inline !important 强制展开，
+		   与组件/缓存版本无关；「点击赞助」按钮保留，点击后滚动到表单并聚焦。 */
+		function box(){ return document.querySelector('.sponsor-box'); }
+		function open(){
+			var b=box(); if(!b) return null;
+			b.style.setProperty('height','auto','important');
+			b.style.setProperty('overflow','visible','important');
+			return b;
 		}
-		function gotoForm(){
-			if(location.pathname.indexOf('/Sponsor')!==0) return;
-			var box=ensureOpen(); if(!box) return;
+		function onSponsor(){ return location.pathname.indexOf('/Sponsor')===0; }
+		function reveal(){
+			if(!onSponsor()) return;
+			var b=open(); if(!b) return;
 			var bez=document.querySelector('.xf-device-bezel');
-			if(!bez) return;
-			var top=box.getBoundingClientRect().top-bez.getBoundingClientRect().top;
-			bez.scrollTop=Math.max(0, bez.scrollTop+top-8);
+			if(bez){
+				var top=b.getBoundingClientRect().top-bez.getBoundingClientRect().top;
+				if(top<0||top>bez.clientHeight-200){ bez.scrollTop=Math.max(0,bez.scrollTop+top-12); }
+			}
+			var u=document.querySelector('#username');
+			if(u){ try{u.focus({preventScroll:true});}catch(e){u.focus();} }
 		}
-		// 兜底：首页卡片里的赞助按钮若因预览框裁切点不到，强制进入赞助页
-		document.addEventListener('pointerup',function(ev){
-			var t=ev.target;
-			if(!(t&&t.closest&&t.closest('.btn-zanzhu'))) return;
-			var before=location.pathname;
-			setTimeout(function(){ if(location.pathname===before) location.assign('/Sponsor'); },350);
-		},true);
-		// 点击「点击赞助」：组件本身只是切换折叠，这里改成滚动到表单（表单已常展开）
-		document.addEventListener('pointerup',function(ev){
-			var t=ev.target;
-			if(t&&t.closest&&t.closest('.sponsorship')){ setTimeout(function(){ ensureOpen(); gotoForm(); }, 60); }
-		},true);
-		// SPA 路由切换 + 首屏
+		document.addEventListener('click',function(ev){
+			var t=ev.target&&ev.target.closest?ev.target.closest('.sponsorship'):null;
+			if(!t) return;
+			setTimeout(reveal,60);
+		},false);
 		['pushState','replaceState'].forEach(function(m){
-			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(gotoForm,120); return r; };
+			var o=history[m]; history[m]=function(){ var r=o.apply(this,arguments); setTimeout(open,120); return r; };
 		});
-		window.addEventListener('popstate',function(){ setTimeout(gotoForm,120); });
-		setTimeout(gotoForm,600); setTimeout(gotoForm,1500); setTimeout(gotoForm,2600);
+		window.addEventListener('popstate',function(){ setTimeout(open,120); });
+		[0,300,900,1800,3200].forEach(function(t){ setTimeout(open,t); });
+		try{ new MutationObserver(function(){ if(onSponsor()) open(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 	})();
 	</script>
 </body>

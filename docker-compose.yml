@@ -1,4 +1,48 @@
 services:
+  # 前置网关：把本地化的 /api/weather、/api/wenan 分流到 kj-weather，其余转发给 nav-hub
+  nav-gate:
+    image: nginx:1.27-alpine
+    container_name: nav-gate
+    restart: unless-stopped
+    depends_on:
+      - nav-hub
+      - kj-weather
+    ports:
+      - "0.0.0.0:8001:3001"
+    volumes:
+      - ./docker/nav-gate.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - kj_apps
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 本地化小接口：天气代理 + 一言语录
+  kj-weather:
+    build:
+      context: ./docker/weather
+      dockerfile: Dockerfile
+    image: kj-weather:latest
+    container_name: kj-weather
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      - TZ=Asia/Shanghai
+      - LAT=35.2159
+      - LON=113.2418
+      - CITY=焦作
+    networks:
+      - kj_apps
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
   nav-hub:
     build:
       context: .
@@ -8,6 +52,12 @@ services:
     restart: unless-stopped
     expose:
       - "3001"
+    volumes:
+      # views 目录挂载（不是单文件挂载）：模板改完即时生效，容器重建也不丢。
+      # 起因：天气卡片把 /api/weather 结果按天缓存在浏览器 localStorage，后端换了定位逻辑
+      # 老缓存仍顶到当天结束；修复脚本写在 views/index.html 里，必须能持久存活。
+      # 注意用目录而不是单文件——沙箱休眠会把单文件挂载源变成空目录。
+      - ./views:/app/views:ro
     networks:
       - kj_apps
     mem_limit: 512m

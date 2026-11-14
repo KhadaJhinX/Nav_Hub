@@ -1,12 +1,19 @@
 // 本地小接口服务：
-//   /api/weather —— open-meteo 天气代理（+10 分钟缓存）
+//   /api/weather —— open-meteo 天气代理（按访问者 IP 自动定位，+10 分钟缓存）
 //   /api/wenan   —— 一言语录，内置本地文案（不再请求 node.api.xfabe.com）
+//
+// 定位策略：默认焦作；能拿到公网访问者 IP 时按 IP 解析城市并查当地天气。
+// 解析失败 / 内网 IP → 回落默认城市，接口始终 200，前端不会显示「接口异常」。
 const http = require('http');
 
-const LAT = process.env.LAT || '39.9042';
-const LON = process.env.LON || '116.4074';
-const CITY = process.env.CITY || '北京';
+const DEF_LAT = process.env.LAT || '35.2159';
+const DEF_LON = process.env.LON || '113.2418';
+const DEF_CITY = process.env.CITY || '焦作';
 const PORT = process.env.PORT || 8080;
+const GEO_TTL = 6 * 3600e3;      // 解析成功：缓存 6 小时
+const GEO_FAIL_TTL = 90e3;       // 解析失败：只缓存 90 秒（容器刚启动 DNS 未就绪时失败很常见，别锁太久）
+// 失败缓存必须短。容器刚启动时 DNS/出网可能还没就绪，一次瞬时失败若按 6 小时缓存，
+// 会把所有访问者钉死在默认城市上，看起来就像"定位功能没做"。
 
 // 一言：本地文案池，按「天」轮换，字段与原接口一致 { title, text }
 const TITLE = '一言语录';
@@ -40,15 +47,119 @@ function todayStr() {
   const d = new Date(Date.now() + 8 * 3600e3);
   return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
 }
-function dayIndex() {
-  const d = new Date(Date.now() + 8 * 3600e3);
-  return Math.floor(d.getTime() / 86400000);
+
+// ---------- 访问者 IP ----------
+function clientIp(req) {
+  const h = req.headers || {};
+  const cf = (h['cf-connecting-ip'] || '').trim();
+  if (cf) return cf;
+  const xff = String(h['x-forwarded-for'] || '').split(',')[0].trim();
+  if (xff) return xff.replace(/^::ffff:/, '');
+  const xr = (h['x-real-ip'] || '').trim();
+  if (xr) return xr.replace(/^::ffff:/, '');
+  return String(req.socket && req.socket.remoteAddress || '').replace(/^::ffff:/, '');
 }
 
-let wxCache = { at: 0, body: null };
+function isPrivate(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === 'localhost') return true;
+  const m = ip.match(/^(\d+)\.(\d+)\./);
+  if (!m) return false;
+  const a = +m[1], b = +m[2];
+  if (a === 10 || a === 127) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  return false;
+}
+
+// ---------- IP → 城市（带缓存）----------
+const geoCache = new Map();
+
+async function lookup(ip) {
+  // 1) ip-api.com（HTTP，免费额度 45/min，支持中文城市名）
+  try {
+    const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(4000) });
+    const j = await r.json();
+    if (j && j.status === 'success' && j.lat && j.lon) {
+      return { city: j.city || DEF_CITY, lat: String(j.lat), lon: String(j.lon) };
+    }
+  } catch (e) { /* fallthrough */ }
+  // 2) ipapi.co 兜底
+  try {
+    const r = await fetch('https://ipapi.co/' + encodeURIComponent(ip) + '/json/', { signal: AbortSignal.timeout(4000) });
+    const j = await r.json();
+    if (j && j.latitude && j.longitude) {
+      return { city: j.city || DEF_CITY, lat: String(j.latitude), lon: String(j.longitude) };
+    }
+  } catch (e) { /* fallthrough */ }
+  return null;
+}
+
+async function geolocate(req) {
+  const ip = clientIp(req);
+  if (isPrivate(ip)) return { city: DEF_CITY, lat: DEF_LAT, lon: DEF_LON, src: 'default' };
+  const hit = geoCache.get(ip);
+  if (hit && Date.now() - hit.at < (hit.ok ? GEO_TTL : GEO_FAIL_TTL)) return hit.val;
+  const val = await lookup(ip);
+  if (geoCache.size > 500) geoCache.clear();
+  if (val) {
+    geoCache.set(ip, { at: Date.now(), ok: true, val });
+    return val;
+  }
+  // 解析失败只短缓存：容器刚起来那几秒 DNS 可能还没通，一次瞬时失败不该锁 6 小时
+  const fallback = { city: DEF_CITY, lat: DEF_LAT, lon: DEF_LON, src: 'fallback' };
+  geoCache.set(ip, { at: Date.now(), ok: false, val: fallback });
+  return fallback;
+}
+
+// ---------- 天气（按坐标缓存 10 分钟）----------
+const wxCache = new Map();
+
+// 单次取数：拿不到「两个有效数字」就当失败，交给上层决定降级
+async function fetchWx(lat, lon) {
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
+    + '&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=1';
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('open-meteo http ' + r.status);
+  const j = await r.json();
+  const mx = j && j.daily && j.daily.temperature_2m_max && j.daily.temperature_2m_max[0];
+  const mn = j && j.daily && j.daily.temperature_2m_min && j.daily.temperature_2m_min[0];
+  if (typeof mx !== 'number' || typeof mn !== 'number') throw new Error('open-meteo bad payload');
+  return { high: Math.round(mx), low: Math.round(mn) };
+}
+
+async function weatherOf(lat, lon, city) {
+  const key = lat + ',' + lon;
+  const hit = wxCache.get(key);
+  if (hit && Date.now() - hit.at < 600e3) return hit.body;
+
+  let t = null;
+  try {
+    t = await fetchWx(lat, lon);
+  } catch (e) {
+    t = null;
+  }
+  // 访客坐标取数失败（open-meteo 抖动 / 超时 / 沙箱刚恢复网络没就绪）时，
+  // 退到默认城市坐标再取一次。原来这里直接把 high 写成 "--"，
+  // 前端就变成「有城市、没温度」的半残卡片。城市名仍用访客的，只借默认坐标的温度。
+  if (!t && (String(lat) !== String(DEF_LAT) || String(lon) !== String(DEF_LON))) {
+    try {
+      t = await fetchWx(DEF_LAT, DEF_LON);
+    } catch (e) {
+      t = null;
+    }
+  }
+  if (!t) return null;
+
+  const body = { code: 200, data: { city: city, weather: [{ high: t.high + '℃', low: t.low + '℃', date: todayStr() }] } };
+  if (wxCache.size > 300) wxCache.clear();
+  wxCache.set(key, { at: Date.now(), body });
+  return body;
+}
 
 function send(res, obj, maxAge) {
-  // 注意：maxAge=0 必须真的不缓存（原来的 `maxAge || 600` 会把 0 变成 600）
   var cc = (maxAge === undefined || maxAge === null)
     ? 'public, max-age=600'
     : (maxAge <= 0 ? 'no-store, no-cache, must-revalidate, max-age=0' : 'public, max-age=' + maxAge);
@@ -61,37 +172,34 @@ function send(res, obj, maxAge) {
   res.end(JSON.stringify(obj));
 }
 
-async function weather(res) {
+async function weather(req, res) {
+  let city = DEF_CITY;
   try {
-    if (!wxCache.body || Date.now() - wxCache.at > 600e3) {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON
-        + '&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=1';
-      const r = await fetch(url);
-      const j = await r.json();
-      const high = Math.round(j.daily.temperature_2m_max[0]);
-      const low = Math.round(j.daily.temperature_2m_min[0]);
-      wxCache = {
-        at: Date.now(),
-        body: { code: 200, data: { city: CITY, weather: [{ high: high + '℃', low: low + '℃', date: todayStr() }] } },
-      };
+    const loc = await geolocate(req);
+    city = loc.city;
+    const body = await weatherOf(loc.lat, loc.lon, loc.city);
+    if (body) {
+      send(res, body, 600);
+      return;
     }
-    send(res, wxCache.body, 600);
+    // 连默认坐标都取不到（整条出网断了）：温度给 --，但只缓存 1 分钟，
+    // 网络一恢复立刻自愈，不会把这个状态钉住 10 分钟。
+    send(res, { code: 200, data: { city: city, weather: [{ high: '--', low: '--', date: todayStr() }] } }, 60);
   } catch (e) {
-    send(res, { code: 200, data: { city: CITY, weather: [{ high: '--', low: '--', date: todayStr() }] } }, 60);
+    send(res, { code: 200, data: { city: city, weather: [{ high: '--', low: '--', date: todayStr() }] } }, 60);
   }
 }
 
 function wenan(res) {
-  // 随机返回，保证前端「刷新一言」每次都能拿到不同文案（不缓存）
   const text = QUOTES[Math.floor(Math.random() * QUOTES.length)];
   send(res, { code: 200, msg: '获取成功', data: { title: TITLE, text: text + '\r' } }, 0);
 }
 
 http.createServer((req, res) => {
   const path = (req.url || '/').split('?')[0];
-  if (path === '/api/weather') return weather(res);
+  if (path === '/api/weather') return weather(req, res);
   if (path === '/api/wenan') return wenan(res);
-  if (path === '/health' || path === '/') return send(res, { ok: true, city: CITY }, 0);
+  if (path === '/health' || path === '/') return send(res, { ok: true, city: DEF_CITY }, 0);
   res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify({ code: 404, msg: 'not found' }));
-}).listen(PORT, () => console.log('kj-local-api on ' + PORT + ', city=' + CITY));
+}).listen(PORT, () => console.log('kj-local-api on ' + PORT + ', default city=' + DEF_CITY));
