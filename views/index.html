@@ -13,13 +13,13 @@
 	<meta name="force-rendering" content="webkit">
 	<title><%= title %>-KhadaJhin</title>
 	<script>
-		/* 前端 bundle 会二次覆盖 document.title（取站点名），这里保持「站名-KhadaJhin」 */
+		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
+			document.documentElement.setAttribute('data-kjbuild', '20261115b');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
 			}
-			document.documentElement.setAttribute('data-kjbuild','20261114b');
 			document.addEventListener('DOMContentLoaded', fixTitle);
 			window.addEventListener('load', fixTitle);
 			var tEl = document.querySelector('title');
@@ -35,30 +35,12 @@
 	<link rel="shortcut icon" href="<%= icon %>" type="image/x-icon">
 	<meta property="og:image" content="/assets/images/nitai5pro.png">
 	<meta property="og:url" content="<%= domain %>">
-	<script type="module" crossorigin src="/assets/index-N3Uw3jJk.js"></script>
+	<script type="module" crossorigin src="/assets/index-KJfix2.js"></script>
 	<link rel="stylesheet" crossorigin href="/assets/index-BHog2Mfw.css">
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
-	<style>
-		/* KJ-FIX: 赞助页表单容器高度塌陷，导致「赞助名单」盖住输入框与提交按钮 */
-		.sponsor-box { height: auto !important; overflow: visible !important; }
-		/* KJ-FIX: 「点击赞助」按钮保留 */
-		/* KJ-FIX: 桌面端手机预览框写死 780px 高，大屏上正文被裁在框内，
-		   底部按钮（赞助/提交）落在可视区外，点击像是"没反应"。这里让框跟随视口高度。 */
-		@media screen and (min-width: 1080px) {
-			.xf-device-box { height: calc(100vh - 56px) !important; max-height: 1100px; }
-			.xf-device-box .xf-device-bezel { height: 97% !important; }
-		}
-	</style>
 	<script>
-		/*
-		 * KJ-FIX: 天气缓存版本闸门。
-		 * 前端 store 会把 /api/weather 的结果按「天」缓存在 localStorage.weatherCache，
-		 * 同一天内命中缓存就直接返回、不再请求接口。所以后端定位逻辑一改
-		 * （「新乡」写死 → 按访问者 IP 定位 / 焦作兜底），老缓存会继续顶到当天结束，
-		 * 表现就是「改了没生效」。这里加一个版本标记：版本号变了就清一次旧缓存。
-		 * 以后动天气逻辑，把 V 改掉即可让所有访客自动失效一次。
-		 */
+		/* KJ-FIX: 天气缓存版本闸门（前端按天缓存 /api/weather，后端定位逻辑改动后需失效一次） */
 		(function () {
 			try {
 				var V = '2026-11-13-geoip';
@@ -87,31 +69,6 @@
 	<div id="xf_captcha"></div>
 	<%- codeData.footerCode %>
 	<% if (codeData.jsCode) { %><script type="text/javascript"><%- codeData.jsCode %></script><% } %>
-	<script>
-	(function () {
-		/* KJ-FIX: 赞助页表单容器被组件内联 height:0 折叠（展开高度在挂载时测量为 0），
-		   这里强制展开；「点击赞助」按钮保留，点击后滚动到表单并聚焦昵称输入框。 */
-		function open() {
-			var b = document.querySelector('.sponsor-box');
-			if (!b) return null;
-			b.style.setProperty('height', 'auto', 'important');
-			b.style.setProperty('overflow', 'visible', 'important');
-			return b;
-		}
-		document.addEventListener('click', function (ev) {
-			var t = ev.target && ev.target.closest ? ev.target.closest('.sponsorship') : null;
-			if (!t) return;
-			setTimeout(function () {
-				var b = open(); if (!b) return;
-				b.scrollIntoView({ block: 'center', behavior: 'smooth' });
-				var u = document.querySelector('#username');
-				if (u) { try { u.focus({ preventScroll: true }); } catch (e) { u.focus(); } }
-			}, 60);
-		}, false);
-		open();
-		[0, 300, 900, 1800].forEach(function (t) { setTimeout(open, t); });
-	})();
-	</script>
 </body>
 
 </html>
