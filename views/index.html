@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115j');
+			document.documentElement.setAttribute('data-kjbuild', '20261115k');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -57,7 +57,8 @@
   </style>
   <style>
     /* KJ-PATCH: 赞助表单常显（压过组件内联 height:0） */
-    .sponsor-box{height:auto!important;overflow:visible!important}
+    html body #app .sponsor-box{display:block!important;height:auto!important;overflow:visible!important}
+    html body #app .sponsor-box .form-container{display:flex!important;height:auto!important}
   </style>
 </head>
 
@@ -126,6 +127,7 @@
            '&ih='+(b?(b.style.height||'none'):'-')+
            '&sh='+(b?b.scrollHeight:-1)+
            '&cs='+(cs?cs.height+','+cs.overflowY:'-')+
+           '&ds='+(cs?cs.display:'-')+'&df='+(function(){var f=b?b.querySelector('.form-container'):null;return f?getComputedStyle(f).display:'-'})()+
            '&inp='+(b?b.querySelectorAll('input').length:-1)+
            '&app='+((document.querySelector('#app')||{}).innerHTML||'').length;
   }
@@ -157,6 +159,25 @@
       if(i){ try{ i.focus({preventScroll:true}) }catch(e){ try{i.focus()}catch(e2){} } }
     },80);
   },true);
+})();
+</script>
+<script>
+/* KJ-PATCH: 赞助表单可见性强制（内联 !important 压制一切外部样式） */
+(function(){
+  function force(){
+    var b=document.querySelector('.sponsor-box');
+    if(!b) return false;
+    try{
+      b.style.setProperty('display','block','important');
+      b.style.setProperty('height','auto','important');
+      b.style.setProperty('overflow','visible','important');
+      var f=b.querySelector('.form-container');
+      if(f){ f.style.setProperty('display','flex','important'); f.style.setProperty('height','auto','important'); }
+    }catch(e){}
+    return true;
+  }
+  try{ new MutationObserver(function(){force()}).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  [0,300,1000,2500,5000].forEach(function(t){ setTimeout(force,t) });
 })();
 </script>
 </body>
