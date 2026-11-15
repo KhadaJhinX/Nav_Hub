@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115r');
+			document.documentElement.setAttribute('data-kjbuild', '20261115s');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -56,8 +56,7 @@
     .kj-panel{height:0;overflow:hidden}
   </style>
 	<style>
-		/* KJ-PATCH: 赞助页隐藏付款方式整行（8004 只开通支付宝当面付，表单固定走 alipay） */
-		div:has(>div>#zfbPayMethod){display:none!important}
+		/* KJ-PATCH: 赞助页只保留支付宝付款图标（隐藏微信/QQ，8004 只开通当面付） */
 		#wxPayMethod,#wxPayMethod+label,#qqPayMethod,#qqPayMethod+label{display:none!important}
 	</style>
 </head>
