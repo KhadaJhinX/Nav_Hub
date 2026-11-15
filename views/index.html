@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115i');
+			document.documentElement.setAttribute('data-kjbuild', '20261115j');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -54,6 +54,10 @@
   <style>
     /* KJ-PATCH: 赞助表单默认折叠（作者 h=false 的初始态），避免列表加载期间闪开 */
     .sponsor-box{height:0;overflow:hidden}
+  </style>
+  <style>
+    /* KJ-PATCH: 赞助表单常显（压过组件内联 height:0） */
+    .sponsor-box{height:auto!important;overflow:visible!important}
   </style>
 </head>
 
@@ -110,6 +114,49 @@
   }
   try{ new MutationObserver(function(){ if(ensure()) {} }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   [600,1500,3000,6000,10000].forEach(function(t){ setTimeout(ensure,t); });
+})();
+</script>
+<script>
+/* KJ-DIAG2: 临时探针（定位后删除） */
+(function(){
+  function box(){return document.querySelector('.sponsor-box')}
+  function snap(){
+    var b=box(), cs=b?getComputedStyle(b):null;
+    return '&bx='+(b?Math.round(b.getBoundingClientRect().height):-1)+
+           '&ih='+(b?(b.style.height||'none'):'-')+
+           '&sh='+(b?b.scrollHeight:-1)+
+           '&cs='+(cs?cs.height+','+cs.overflowY:'-')+
+           '&inp='+(b?b.querySelectorAll('input').length:-1)+
+           '&app='+((document.querySelector('#app')||{}).innerHTML||'').length;
+  }
+  function b(stage){
+    try{fetch('/kjdiag2?b='+(document.documentElement.getAttribute('data-kjbuild')||'-')+'&s='+stage+snap()+
+      '&w='+window.innerWidth+'&ua='+encodeURIComponent(navigator.userAgent.slice(-40))+'&t='+Date.now(),
+      {cache:'no-store',mode:'no-cors'}).catch(function(){})}catch(e){}
+  }
+  window.addEventListener('load',function(){ b('load'); setTimeout(function(){b('t2')},2000); setTimeout(function(){b('t6')},6000); });
+  document.addEventListener('click',function(ev){
+    var el=ev.target,hit=0;
+    while(el&&el.nodeType===1&&el!==document.body){ if(el.classList&&el.classList.contains('sponsorship')){hit=1;break} el=el.parentNode }
+    if(!hit) return;
+    b('click'); setTimeout(function(){b('c600')},600); setTimeout(function(){b('c2000')},2000);
+  },true);
+})();
+</script>
+<script>
+/* KJ-PATCH: 「点击赞助」点击后定位到表单（表单已常显，此处只给点击反馈） */
+(function(){
+  document.addEventListener('click',function(ev){
+    var el=ev.target,hit=0;
+    while(el&&el.nodeType===1&&el!==document.body){ if(el.classList&&el.classList.contains('sponsorship')){hit=1;break} el=el.parentNode }
+    if(!hit) return;
+    setTimeout(function(){
+      var b=document.querySelector('.sponsor-box'); if(!b) return;
+      try{ b.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){}
+      var i=b.querySelector('input');
+      if(i){ try{ i.focus({preventScroll:true}) }catch(e){ try{i.focus()}catch(e2){} } }
+    },80);
+  },true);
 })();
 </script>
 </body>
