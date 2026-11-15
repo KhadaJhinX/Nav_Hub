@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115p');
+			document.documentElement.setAttribute('data-kjbuild', '20261115q');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -55,6 +55,11 @@
     /* KJ-PATCH: 赞助表单默认折叠（作者 h=false 的初始态），避免列表加载期间闪开 */
     .kj-panel{height:0;overflow:hidden}
   </style>
+	<style>
+		/* KJ-PATCH: 赞助页仅保留支付宝（8004 只开通了支付宝当面付） */
+		#wxPayMethod,#wxPayMethod+label,#qqPayMethod,#qqPayMethod+label{display:none!important}
+		div:has(>#wxPayMethod),div:has(>#qqPayMethod){display:none!important}
+	</style>
 </head>
 
 <body>
