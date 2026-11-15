@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115l');
+			document.documentElement.setAttribute('data-kjbuild', '20261115o');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -35,7 +35,7 @@
 	<link rel="shortcut icon" href="<%= icon %>" type="image/x-icon">
 	<meta property="og:image" content="/assets/images/nitai5pro.png">
 	<meta property="og:url" content="<%= domain %>">
-	<script type="module" crossorigin src="/assets/index-KJfix8.js"></script>
+	<script type="module" crossorigin src="/assets/index-KJfix10.js"></script>
 	<link rel="stylesheet" crossorigin href="/assets/index-BHog2Mfw.css">
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
@@ -54,11 +54,6 @@
   <style>
     /* KJ-PATCH: 赞助表单默认折叠（作者 h=false 的初始态），避免列表加载期间闪开 */
     .kj-panel{height:0;overflow:hidden}
-  </style>
-  <style>
-    /* KJ-PATCH: 赞助表单常显（压过组件内联 height:0） */
-    html body #app .kj-panel{display:block!important;height:auto!important;overflow:visible!important}
-    html body #app .kj-panel .form-container{display:flex!important;height:auto!important}
   </style>
 </head>
 
@@ -98,86 +93,6 @@
     }, 60);
   }
   document.addEventListener('click', onDocClick, true);
-})();
-</script>
-<script>
-/* KJ-PATCH: 保证赞助表单首次出现时可见（作者点击收起/展开逻辑保持不变；只兜一次） */
-(function(){
-  var done=false;
-  function ensure(){
-    if(done) return true;
-    var b=document.querySelector('.kj-panel');
-    if(!b || !b.querySelector('input')) return false;
-    if(b.scrollHeight<40) return false;
-    var h=parseFloat(getComputedStyle(b).height)||0;
-    if(h<40) b.style.height=b.scrollHeight+'px';
-    done=true; return true;
-  }
-  try{ new MutationObserver(function(){ if(ensure()) {} }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
-  [600,1500,3000,6000,10000].forEach(function(t){ setTimeout(ensure,t); });
-})();
-</script>
-<script>
-/* KJ-DIAG2: 临时探针（定位后删除） */
-(function(){
-  function box(){return document.querySelector('.kj-panel')}
-  function snap(){
-    var b=box(), cs=b?getComputedStyle(b):null;
-    return '&bx='+(b?Math.round(b.getBoundingClientRect().height):-1)+
-           '&ih='+(b?(b.style.height||'none'):'-')+
-           '&sh='+(b?b.scrollHeight:-1)+
-           '&cs='+(cs?cs.height+','+cs.overflowY:'-')+
-           '&ds='+(cs?cs.display:'-')+'&df='+(function(){var f=b?b.querySelector('.form-container'):null;return f?getComputedStyle(f).display:'-'})()+
-           '&inp='+(b?b.querySelectorAll('input').length:-1)+
-           '&app='+((document.querySelector('#app')||{}).innerHTML||'').length;
-  }
-  function b(stage){
-    try{fetch('/kjdiag2?b='+(document.documentElement.getAttribute('data-kjbuild')||'-')+'&s='+stage+snap()+
-      '&w='+window.innerWidth+'&ua='+encodeURIComponent(navigator.userAgent.slice(-40))+'&t='+Date.now(),
-      {cache:'no-store',mode:'no-cors'}).catch(function(){})}catch(e){}
-  }
-  window.addEventListener('load',function(){ b('load'); setTimeout(function(){b('t2')},2000); setTimeout(function(){b('t6')},6000); });
-  document.addEventListener('click',function(ev){
-    var el=ev.target,hit=0;
-    while(el&&el.nodeType===1&&el!==document.body){ if(el.classList&&el.classList.contains('kj-donate')){hit=1;break} el=el.parentNode }
-    if(!hit) return;
-    b('click'); setTimeout(function(){b('c600')},600); setTimeout(function(){b('c2000')},2000);
-  },true);
-})();
-</script>
-<script>
-/* KJ-PATCH: 「点击赞助」点击后定位到表单（表单已常显，此处只给点击反馈） */
-(function(){
-  document.addEventListener('click',function(ev){
-    var el=ev.target,hit=0;
-    while(el&&el.nodeType===1&&el!==document.body){ if(el.classList&&el.classList.contains('kj-donate')){hit=1;break} el=el.parentNode }
-    if(!hit) return;
-    setTimeout(function(){
-      var b=document.querySelector('.kj-panel'); if(!b) return;
-      try{ b.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){}
-      var i=b.querySelector('input');
-      if(i){ try{ i.focus({preventScroll:true}) }catch(e){ try{i.focus()}catch(e2){} } }
-    },80);
-  },true);
-})();
-</script>
-<script>
-/* KJ-PATCH: 赞助表单可见性强制（内联 !important 压制一切外部样式） */
-(function(){
-  function force(){
-    var b=document.querySelector('.kj-panel');
-    if(!b) return false;
-    try{
-      b.style.setProperty('display','block','important');
-      b.style.setProperty('height','auto','important');
-      b.style.setProperty('overflow','visible','important');
-      var f=b.querySelector('.form-container');
-      if(f){ f.style.setProperty('display','flex','important'); f.style.setProperty('height','auto','important'); }
-    }catch(e){}
-    return true;
-  }
-  try{ new MutationObserver(function(){force()}).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
-  [0,300,1000,2500,5000].forEach(function(t){ setTimeout(force,t) });
 })();
 </script>
 </body>
