@@ -15,7 +15,7 @@
 	<script>
 		/* KJ-FIX: 前端 bundle 会用站点名覆盖 document.title，这里保持「站名-KhadaJhin」 */
 		(function () {
-			document.documentElement.setAttribute('data-kjbuild', '20261115g');
+			document.documentElement.setAttribute('data-kjbuild', '20261115i');
 			function fixTitle() {
 				var t = document.title;
 				if (t && t.indexOf('-KhadaJhin') < 0) document.title = t + '-KhadaJhin';
@@ -35,7 +35,7 @@
 	<link rel="shortcut icon" href="<%= icon %>" type="image/x-icon">
 	<meta property="og:image" content="/assets/images/nitai5pro.png">
 	<meta property="og:url" content="<%= domain %>">
-	<script type="module" crossorigin src="/assets/index-KJfix6.js"></script>
+	<script type="module" crossorigin src="/assets/index-KJfix7.js"></script>
 	<link rel="stylesheet" crossorigin href="/assets/index-BHog2Mfw.css">
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
@@ -93,6 +93,23 @@
     }, 60);
   }
   document.addEventListener('click', onDocClick, true);
+})();
+</script>
+<script>
+/* KJ-PATCH: 保证赞助表单首次出现时可见（作者点击收起/展开逻辑保持不变；只兜一次） */
+(function(){
+  var done=false;
+  function ensure(){
+    if(done) return true;
+    var b=document.querySelector('.sponsor-box');
+    if(!b || !b.querySelector('input')) return false;
+    if(b.scrollHeight<40) return false;
+    var h=parseFloat(getComputedStyle(b).height)||0;
+    if(h<40) b.style.height=b.scrollHeight+'px';
+    done=true; return true;
+  }
+  try{ new MutationObserver(function(){ if(ensure()) {} }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  [600,1500,3000,6000,10000].forEach(function(t){ setTimeout(ensure,t); });
 })();
 </script>
 </body>
