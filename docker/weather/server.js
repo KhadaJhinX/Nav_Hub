@@ -183,7 +183,7 @@ async function weather(req, res) {
     city = loc.city;
     const body = await weatherOf(loc.lat, loc.lon, loc.city);
     if (body) {
-      send(res, body, 600);
+      send(res, body, 0);
       return;
     }
     // 连默认坐标都取不到（整条出网断了）：温度给 --，但只缓存 1 分钟，

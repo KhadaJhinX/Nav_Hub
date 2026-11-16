@@ -43,7 +43,7 @@
 		/* KJ-FIX: 天气缓存版本闸门（前端按天缓存 /api/weather，后端定位逻辑改动后需失效一次） */
 		(function () {
 			try {
-				var V = '2026-11-16-beijing';
+				var V = '2026-11-16-beijing3';
 				if (localStorage.getItem('kjWeatherCacheV') !== V) {
 					localStorage.removeItem('weatherCache');
 					localStorage.setItem('kjWeatherCacheV', V);
