@@ -40,14 +40,14 @@
 	<%- codeData.headCode %>
 	<% if (codeData.cssCode) { %><style type="text/css"><%- codeData.cssCode %></style><% } %>
 	<script>
-		/* KJ-FIX: 天气缓存版本闸门（前端按天缓存 /api/weather，后端定位逻辑改动后需失效一次） */
+		/* KJ-FIX: 天气不跨会话复用缓存。
+			   原来按天缓存（weatherCache 存 day 字段），导致换了网络/节点后当天仍显示旧城市：
+			   人在北京开着新加坡节点，卡片还是北京（2026-11-17 用户反馈）。
+			   改为每次页面加载都清掉，交给接口按访客 IP 重新定位；源站 1ms，代价可忽略。 */
 		(function () {
 			try {
-				var V = '2026-11-16-beijing3';
-				if (localStorage.getItem('kjWeatherCacheV') !== V) {
-					localStorage.removeItem('weatherCache');
-					localStorage.setItem('kjWeatherCacheV', V);
-				}
+				localStorage.removeItem('weatherCache');
+				localStorage.setItem('kjWeatherCacheV', '2026-11-17-ip-live');
 			} catch (e) { }
 		})();
 	</script>
