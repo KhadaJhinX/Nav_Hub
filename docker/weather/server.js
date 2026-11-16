@@ -21,6 +21,8 @@ const GEO_FAIL_TTL = 90e3;       // 解析失败：只缓存 90 秒（容器刚�
 // 失败/超时/字段异常时回落到下面的本地文案池，保证前端永远拿得到文案。
 const TITLE = '一言语录';
 const HITOKOTO = 'https://v1.hitokoto.cn/?encode=json&charset=utf-8';
+// 备用一言（免 key、免登录）：xygeng 免费语录接口，与 hitokoto 不同源
+const XG_YIYAN = 'https://api.xygeng.cn/one';
 const QUOTES = [
   '心有猛虎，细嗅蔷薇。',
   '人生没有彩排，只有现场直播。',
@@ -256,7 +258,7 @@ function localWenan() {
 }
 
 // hitokoto：返回 { hitokoto, from, from_who }；任何一步不对就抛，由调用方兜底
-async function fetchWenan() {
+async function fetchHitokoto() {
   const r = await fetch(HITOKOTO, {
     signal: AbortSignal.timeout(4000),
     headers: { 'User-Agent': 'kj-nav/1.0 (+https://kj38.xyz)' },
@@ -266,6 +268,30 @@ async function fetchWenan() {
   const text = j && typeof j.hitokoto === 'string' ? j.hitokoto.trim() : '';
   if (!text) throw new Error('hitokoto empty');
   return { title: TITLE, text: text, from: String(j.from || '').trim() };
+}
+
+// 备用一言接口（2026-11-17 加）：api.xygeng.cn，与 hitokoto 完全不同的源，
+// 返回 { code, data: { content, origin, name } }。用来兜住 hitokoto 整站不可用的情况。
+async function fetchXgYiyan() {
+  const r = await fetch(XG_YIYAN, {
+    signal: AbortSignal.timeout(4000),
+    headers: { 'User-Agent': 'kj-nav/1.0 (+https://kj38.xyz)' },
+  });
+  if (!r.ok) throw new Error('xygeng http ' + r.status);
+  const j = await r.json();
+  const d = j && j.data ? j.data : null;
+  const text = d && typeof d.content === 'string' ? d.content.trim() : '';
+  if (!text) throw new Error('xygeng empty');
+  const from = [d.name, d.origin].filter(Boolean).join(' ').trim();
+  return { title: TITLE, text: text, from: from };
+}
+
+// 先主源后备源：都失败才抛，交给 wenan() 落本地池
+async function fetchWenan() {
+  try {
+    return await fetchHitokoto();
+  } catch (e) { /* 换备用源 */ }
+  return await fetchXgYiyan();
 }
 
 async function wenan(res) {
