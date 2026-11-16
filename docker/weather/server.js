@@ -162,23 +162,32 @@ function isPrivate(ip) {
 // ---------- IP → 城市（带缓存）----------
 const geoCache = new Map();
 
+// 主源：ip-api.com，免费版只支持 HTTP，但支持 lang=zh-CN（返回中文城市名）。
+// 这是「服务器 → ip-api」这一段走 HTTP，和访客访问网站用的 HTTPS 无关，
+// 传的只有一个公网 IP、不带任何用户数据，因此不需要加密；要换 HTTPS 就只能用
+// ipwho.is 这类只回英文城市的源，中文名会丢，所以放第二顺位。
+async function lookupIpApi(ip) {
+  const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(2500) });
+  const j = await r.json();
+  if (!j || j.status !== 'success' || !j.lat || !j.lon) throw new Error('ip-api miss');
+  return { city: j.city || DEF_CITY, lat: String(j.lat), lon: String(j.lon) };
+}
+
+// 备源：ipwho.is，HTTPS、免 key、无日限额，但城市名是英文（Beijing 这类）
+async function lookupIpWho(ip) {
+  const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(2500) });
+  const j = await r.json();
+  if (!j || j.success === false || typeof j.latitude !== 'number' || typeof j.longitude !== 'number') throw new Error('ipwho miss');
+  return { city: j.city || DEF_CITY, lat: String(j.latitude), lon: String(j.longitude) };
+}
+
 async function lookup(ip) {
-  // 1) ip-api.com（HTTP，免费额度 45/min，支持中文城市名）
   try {
-    const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(2000) });
-    const j = await r.json();
-    if (j && j.status === 'success' && j.lat && j.lon) {
-      return { city: j.city || DEF_CITY, lat: String(j.lat), lon: String(j.lon) };
-    }
-  } catch (e) { /* fallthrough */ }
-  // 2) ipapi.co 兜底
+    return await lookupIpApi(ip);
+  } catch (e) { /* 换 HTTPS 备源 */ }
   try {
-    const r = await fetch('https://ipapi.co/' + encodeURIComponent(ip) + '/json/', { signal: AbortSignal.timeout(2000) });
-    const j = await r.json();
-    if (j && j.latitude && j.longitude) {
-      return { city: j.city || DEF_CITY, lat: String(j.latitude), lon: String(j.longitude) };
-    }
-  } catch (e) { /* fallthrough */ }
+    return await lookupIpWho(ip);
+  } catch (e) { /* 两个都挂，交给上层回落默认城市 */ }
   return null;
 }
 
@@ -236,12 +245,21 @@ async function fetchWttr(lat, lon) {
   return { high: Math.round(mx), low: Math.round(mn) };
 }
 
-// 单次取数：拿不到「两个有效数字」就当失败，交给上层决定降级
+// 单次取数：主源先跑，1.2s 内没回再让备源并行上（2026-11-17 改）。
+// 原来串行：open-meteo 卡满 3.5s 才轮到 wttr，最坏 7s 容易被网关掐掉；
+// 现在最坏 3.5s，且只要有一个源活着就不会落到 last-good 兜底。
+// 给主源 1.2s 独占窗口，是为了让温度值稳定来自同一个源（两源口径略有差异，
+// 纯竞速会让卡片在不同刷新之间跳来跳去）。
+function withHeadStart(primary, secondary, delayMs) {
+  const p = primary();
+  const s = new Promise((resolve, reject) => {
+    setTimeout(() => { secondary().then(resolve, reject); }, delayMs);
+  });
+  return Promise.any([p, s]);
+}
+
 async function fetchWx(lat, lon) {
-  try {
-    return await fetchOpenMeteo(lat, lon);
-  } catch (e) { /* 换下一个源 */ }
-  return await fetchWttr(lat, lon);
+  return await withHeadStart(() => fetchOpenMeteo(lat, lon), () => fetchWttr(lat, lon), 1200);
 }
 
 async function weatherOf(lat, lon, city) {
@@ -365,12 +383,9 @@ async function fetchXgYiyan() {
   return { title: TITLE, text: text, from: from };
 }
 
-// 先主源后备源：都失败才抛，交给 wenan() 落本地池
+// 先主源后备源：hitokoto 优先（0.8s 独占窗口），超时才让 xygeng 并行上（2026-11-17 改）
 async function fetchWenan() {
-  try {
-    return await fetchHitokoto();
-  } catch (e) { /* 换备用源 */ }
-  return await fetchXgYiyan();
+  return await withHeadStart(() => fetchHitokoto(), () => fetchXgYiyan(), 800);
 }
 
 async function wenan(res) {
