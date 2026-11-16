@@ -1,22 +1,26 @@
 // 本地小接口服务：
 //   /api/weather —— open-meteo 天气代理（按访问者 IP 自动定位，+10 分钟缓存）
-//   /api/wenan   —— 一言语录，内置本地文案（不再请求 node.api.xfabe.com）
+//   /api/wenan   —— 一言语录，走 hitokoto 免费接口，失败回落内置本地文案池
 //
-// 定位策略：默认焦作；能拿到公网访问者 IP 时按 IP 解析城市并查当地天气。
+// 定位策略：默认北京；能拿到公网访问者 IP 时按 IP 解析城市并查当地天气。
 // 解析失败 / 内网 IP → 回落默认城市，接口始终 200，前端不会显示「接口异常」。
 const http = require('http');
 
-const DEF_LAT = process.env.LAT || '35.2159';
-const DEF_LON = process.env.LON || '113.2418';
-const DEF_CITY = process.env.CITY || '焦作';
+// 兜底城市（2026-11-16 按用户要求改回北京）。
+// 生效顺序：访客公网 IP 解析成功 > 这里的默认值。内网/解析失败才落到北京。
+const DEF_LAT = process.env.LAT || '39.9042';
+const DEF_LON = process.env.LON || '116.4074';
+const DEF_CITY = process.env.CITY || '北京';
 const PORT = process.env.PORT || 8080;
 const GEO_TTL = 6 * 3600e3;      // 解析成功：缓存 6 小时
 const GEO_FAIL_TTL = 90e3;       // 解析失败：只缓存 90 秒（容器刚启动 DNS 未就绪时失败很常见，别锁太久）
 // 失败缓存必须短。容器刚启动时 DNS/出网可能还没就绪，一次瞬时失败若按 6 小时缓存，
 // 会把所有访问者钉死在默认城市上，看起来就像"定位功能没做"。
 
-// 一言：本地文案池，按「天」轮换，字段与原接口一致 { title, text }
+// 一言：优先 hitokoto 免费接口（v1.hitokoto.cn，无 key、无频率限制门槛），
+// 失败/超时/字段异常时回落到下面的本地文案池，保证前端永远拿得到文案。
 const TITLE = '一言语录';
+const HITOKOTO = 'https://v1.hitokoto.cn/?encode=json&charset=utf-8';
 const QUOTES = [
   '心有猛虎，细嗅蔷薇。',
   '人生没有彩排，只有现场直播。',
@@ -190,9 +194,37 @@ async function weather(req, res) {
   }
 }
 
-function wenan(res) {
-  const text = QUOTES[Math.floor(Math.random() * QUOTES.length)];
-  send(res, { code: 200, msg: '获取成功', data: { title: TITLE, text: text + '\r' } }, 0);
+function localWenan() {
+  return {
+    title: TITLE,
+    text: QUOTES[Math.floor(Math.random() * QUOTES.length)],
+    from: '',
+  };
+}
+
+// hitokoto：返回 { hitokoto, from, from_who }；任何一步不对就抛，由调用方兜底
+async function fetchWenan() {
+  const r = await fetch(HITOKOTO, {
+    signal: AbortSignal.timeout(4000),
+    headers: { 'User-Agent': 'kj-nav/1.0 (+https://kj38.xyz)' },
+  });
+  if (!r.ok) throw new Error('hitokoto http ' + r.status);
+  const j = await r.json();
+  const text = j && typeof j.hitokoto === 'string' ? j.hitokoto.trim() : '';
+  if (!text) throw new Error('hitokoto empty');
+  return { title: TITLE, text: text, from: String(j.from || '').trim() };
+}
+
+async function wenan(res) {
+  let d = null;
+  try {
+    d = await fetchWenan();
+  } catch (e) {
+    d = null;
+  }
+  if (!d) d = localWenan();
+  // text 尾部保留 \r：前端按原接口格式处理，去掉会少一个换行
+  send(res, { code: 200, msg: '获取成功', data: { title: d.title, text: d.text + '\r', from: d.from } }, 0);
 }
 
 http.createServer((req, res) => {
