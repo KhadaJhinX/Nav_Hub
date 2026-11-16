@@ -162,23 +162,138 @@ function isPrivate(ip) {
 // ---------- IP → 城市（带缓存）----------
 const geoCache = new Map();
 
-// 主源：ip-api.com，免费版只支持 HTTP，但支持 lang=zh-CN（返回中文城市名）。
-// 这是「服务器 → ip-api」这一段走 HTTP，和访客访问网站用的 HTTPS 无关，
-// 传的只有一个公网 IP、不带任何用户数据，因此不需要加密；要换 HTTPS 就只能用
-// ipwho.is 这类只回英文城市的源，中文名会丢，所以放第二顺位。
-async function lookupIpApi(ip) {
-  const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(2500) });
-  const j = await r.json();
-  if (!j || j.status !== 'success' || !j.lat || !j.lon) throw new Error('ip-api miss');
-  return { city: j.city || DEF_CITY, lat: String(j.lat), lon: String(j.lon) };
+// 城市名一律输出简体中文（2026-11-17 用户反馈：偶尔会冒出 Singapore / South Brisbane）。
+// 原因：ip-api 只把国家名本地化，海外**城市名**仍回英文；ipwho.is 更是全英文。
+// 三级规则：① 城市本身是中文就用它 ② 常见海外城市查表 ③ 用中文国家名/国家码兜底。
+const CJK = /[\u4e00-\u9fa5]/;
+const CITY_ZH = {
+  singapore: '新加坡', 'hong kong': '香港', kowloon: '九龙', macau: '澳门', macao: '澳门',
+  taipei: '台北', kaohsiung: '高雄', taichung: '台中', hsinchu: '新竹',
+  tokyo: '东京', osaka: '大阪', kyoto: '京都', nagoya: '名古屋', fukuoka: '福冈', sapporo: '札幌', yokohama: '横滨',
+  seoul: '首尔', busan: '釜山', incheon: '仁川',
+  bangkok: '曼谷', 'chiang mai': '清迈', 'kuala lumpur': '吉隆坡', jakarta: '雅加达', manila: '马尼拉',
+  hanoi: '河内', 'ho chi minh city': '胡志明市', 'phnom penh': '金边', 'yangon': '仰光',
+  'new delhi': '新德里', delhi: '德里', mumbai: '孟买', bangalore: '班加罗尔', chennai: '金奈',
+  dubai: '迪拜', 'abu dhabi': '阿布扎比', 'tel aviv': '特拉维夫', istanbul: '伊斯坦布尔', riyadh: '利雅得',
+  moscow: '莫斯科', 'saint petersburg': '圣彼得堡', kyiv: '基辅', warsaw: '华沙', prague: '布拉格',
+  london: '伦敦', manchester: '曼彻斯特', paris: '巴黎', frankfurt: '法兰克福', 'frankfurt am main': '法兰克福',
+  berlin: '柏林', munich: '慕尼黑', hamburg: '汉堡', amsterdam: '阿姆斯特丹', brussels: '布鲁塞尔',
+  madrid: '马德里', barcelona: '巴塞罗那', rome: '罗马', milan: '米兰', zurich: '苏黎世', geneva: '日内瓦',
+  vienna: '维也纳', stockholm: '斯德哥尔摩', oslo: '奥斯陆', helsinki: '赫尔辛基', copenhagen: '哥本哈根',
+  dublin: '都柏林', lisbon: '里斯本', athens: '雅典', budapest: '布达佩斯', bucharest: '布加勒斯特',
+  'new york': '纽约', 'los angeles': '洛杉矶', 'san francisco': '旧金山', 'san jose': '圣何塞',
+  seattle: '西雅图', chicago: '芝加哥', dallas: '达拉斯', miami: '迈阿密', atlanta: '亚特兰大',
+  ashburn: '阿什本', washington: '华盛顿', boston: '波士顿', denver: '丹佛', phoenix: '凤凰城',
+  'las vegas': '拉斯维加斯', houston: '休斯敦', portland: '波特兰', 'san diego': '圣迭戈',
+  toronto: '多伦多', vancouver: '温哥华', montreal: '蒙特利尔', calgary: '卡尔加里',
+  sydney: '悉尼', melbourne: '墨尔本', brisbane: '布里斯班', 'south brisbane': '布里斯班',
+  perth: '珀斯', adelaide: '阿德莱德', canberra: '堪培拉', auckland: '奥克兰', wellington: '惠灵顿',
+  'sao paulo': '圣保罗', 'rio de janeiro': '里约热内卢', 'buenos aires': '布宜诺斯艾利斯',
+  'mexico city': '墨西哥城', santiago: '圣地亚哥', lima: '利马', bogota: '波哥大',
+  cairo: '开罗', 'cape town': '开普敦', johannesburg: '约翰内斯堡', lagos: '拉各斯', nairobi: '内罗毕',
+};
+const COUNTRY_ZH = {
+  CN: '中国', HK: '中国香港', MO: '中国澳门', TW: '中国台湾',
+  SG: '新加坡', JP: '日本', KR: '韩国', TH: '泰国', MY: '马来西亚', ID: '印度尼西亚', PH: '菲律宾',
+  VN: '越南', KH: '柬埔寨', MM: '缅甸', LA: '老挝', BN: '文莱', IN: '印度', PK: '巴基斯坦',
+  BD: '孟加拉国', LK: '斯里兰卡', NP: '尼泊尔', MN: '蒙古', KZ: '哈萨克斯坦',
+  AE: '阿联酋', SA: '沙特阿拉伯', QA: '卡塔尔', KW: '科威特', IL: '以色列', TR: '土耳其', IR: '伊朗',
+  RU: '俄罗斯', UA: '乌克兰', BY: '白俄罗斯', GB: '英国', IE: '爱尔兰', FR: '法国', DE: '德国',
+  NL: '荷兰', BE: '比利时', LU: '卢森堡', CH: '瑞士', AT: '奥地利', IT: '意大利', ES: '西班牙',
+  PT: '葡萄牙', GR: '希腊', PL: '波兰', CZ: '捷克', SK: '斯洛伐克', HU: '匈牙利', RO: '罗马尼亚',
+  BG: '保加利亚', HR: '克罗地亚', RS: '塞尔维亚', SI: '斯洛文尼亚', SE: '瑞典', NO: '挪威',
+  FI: '芬兰', DK: '丹麦', IS: '冰岛', EE: '爱沙尼亚', LV: '拉脱维亚', LT: '立陶宛',
+  US: '美国', CA: '加拿大', MX: '墨西哥', BR: '巴西', AR: '阿根廷', CL: '智利', CO: '哥伦比亚',
+  PE: '秘鲁', VE: '委内瑞拉', UY: '乌拉圭', EC: '厄瓜多尔', CU: '古巴',
+  AU: '澳大利亚', NZ: '新西兰', ZA: '南非', EG: '埃及', NG: '尼日利亚', KE: '肯尼亚',
+  MA: '摩洛哥', DZ: '阿尔及利亚', TN: '突尼斯', ET: '埃塞俄比亚', TZ: '坦桑尼亚', GH: '加纳',
+};
+
+// 国内城市拼音 → 中文。ipwho.is 备源只回英文（Beijing / Shanghai），没有这张表就会退化成「中国」。
+const CN_CITY_ZH = {
+  beijing: '北京', shanghai: '上海', guangzhou: '广州', shenzhen: '深圳', hangzhou: '杭州',
+  nanjing: '南京', wuhan: '武汉', chengdu: '成都', chongqing: '重庆', tianjin: '天津',
+  xian: '西安', "xi'an": '西安', suzhou: '苏州', changsha: '长沙', zhengzhou: '郑州',
+  jinan: '济南', qingdao: '青岛', dalian: '大连', shenyang: '沈阳', harbin: '哈尔滨',
+  changchun: '长春', shijiazhuang: '石家庄', taiyuan: '太原', hefei: '合肥', nanchang: '南昌',
+  fuzhou: '福州', xiamen: '厦门', quanzhou: '泉州', ningbo: '宁波', wuxi: '无锡',
+  changzhou: '常州', xuzhou: '徐州', nantong: '南通', wenzhou: '温州', jiaxing: '嘉兴',
+  shaoxing: '绍兴', jinhua: '金华', taizhou: '台州', kunming: '昆明', guiyang: '贵阳',
+  nanning: '南宁', haikou: '海口', sanya: '三亚', lanzhou: '兰州', xining: '西宁',
+  yinchuan: '银川', urumqi: '乌鲁木齐', hohhot: '呼和浩特', lhasa: '拉萨',
+  jiaozuo: '焦作', luoyang: '洛阳', kaifeng: '开封', xinxiang: '新乡', anyang: '安阳',
+  nanyang: '南阳', zhuhai: '珠海', foshan: '佛山', dongguan: '东莞', zhongshan: '中山',
+  huizhou: '惠州', shantou: '汕头', zhanjiang: '湛江', guilin: '桂林', wuhu: '芜湖',
+  bengbu: '蚌埠', yangzhou: '扬州', zhenjiang: '镇江', taian: '泰安', weifang: '潍坊',
+  yantai: '烟台', weihai: '威海', linyi: '临沂', jining: '济宁', handan: '邯郸',
+  baoding: '保定', tangshan: '唐山', qinhuangdao: '秦皇岛', datong: '大同', baoji: '宝鸡',
+  xianyang: '咸阳', mianyang: '绵阳', yibin: '宜宾', zunyi: '遵义', liuzhou: '柳州',
+  beihai: '北海', putian: '莆田', zhangzhou: '漳州', huangshi: '黄石', yichang: '宜昌',
+};
+const CITY_ZH_ALL = Object.assign({}, CITY_ZH, CN_CITY_ZH);
+
+// 港澳台统一用「中国香港 / 中国澳门 / 中国台湾」：ip-api 给的是区级地名（中環、火炭这类），
+// 既不是常用叫法，也是繁体；用地区名更准，也符合口径。
+const REGION_ZH = { HK: '中国香港', MO: '中国澳门', TW: '中国台湾' };
+
+// 繁体 → 简体（只覆盖地名里常见字；ip-api 的 zh-CN 数据在港澳日部分城市仍会回繁体）
+const T2S = {
+  澤: '泽', 環: '环', 門: '门', 灣: '湾', 島: '岛', 縣: '县', 區: '区', 東: '东', 華: '华',
+  龍: '龙', 廣: '广', 興: '兴', 陽: '阳', 臺: '台', 莊: '庄', 豐: '丰', 鎮: '镇', 寧: '宁',
+  遼: '辽', 蘇: '苏', 雲: '云', 貴: '贵', 陝: '陕', 濟: '济', 鐵: '铁', 橋: '桥', 嶺: '岭',
+  關: '关', 邊: '边', 屬: '属', 會: '会', 國: '国', 際: '际', 學: '学', 醫: '医', 園: '园',
+  場: '场', 車: '车', 馬: '马', 鳥: '鸟', 魚: '鱼', 雞: '鸡', 黃: '黄', 烏: '乌', 麥: '麦',
+  齊: '齐', 點: '点', 數: '数', 條: '条', 線: '线', 機: '机', 廠: '厂', 業: '业', 產: '产',
+  內: '内', 兩: '两', 來: '来', 個: '个', 們: '们', 這: '这', 說: '说', 對: '对', 開: '开',
+  間: '间', 時: '时', 實: '实', 現: '现', 為: '为', 與: '与', 於: '于', 後: '后', 樣: '样',
+  種: '种', 總: '总', 經: '经', 級: '级', 給: '给', 帶: '带', 態: '态', 應: '应', 處: '处',
+  傳: '传', 崗: '岗', 錦: '锦', 鹽: '盐', 頭: '头', 腳: '脚', 嶼: '屿',
+};
+function toSimp(s) {
+  let out = '';
+  for (const ch of String(s)) out += T2S[ch] || ch;
+  return out;
 }
 
-// 备源：ipwho.is，HTTPS、免 key、无日限额，但城市名是英文（Beijing 这类）
+// 把任意来源的城市/国家组合压成简体中文地名
+function toZhPlace(city, country, cc) {
+  const code = String(cc || '').toUpperCase();
+  if (REGION_ZH[code]) return REGION_ZH[code];           // 港澳台走地区名
+  const c = String(city || '').trim();
+  if (c && CJK.test(c)) return toSimp(c);                // ip-api 已给中文（北京、新加坡…）
+  const key = c.toLowerCase();
+  if (key && CITY_ZH_ALL[key]) return CITY_ZH_ALL[key];  // 常见海内外城市（含国内拼音）
+  if (code && COUNTRY_ZH[code]) return COUNTRY_ZH[code]; // 按国家码
+  const ctry = String(country || '').trim();
+  if (ctry && CJK.test(ctry)) return toSimp(ctry);       // 兜底的国名
+  return '境外';
+}
+
+// 主源：ip-api.com，免费版只支持 HTTP，但支持 lang=zh-CN（国家名会本地化，城市名不一定）。
+// 这是「服务器 → ip-api」这一段走 HTTP，和访客访问网站用的 HTTPS 无关，
+// 传的只有一个公网 IP、不带任何用户数据，因此不需要加密。
+async function lookupIpApi(ip) {
+  const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip)
+    + '?fields=status,country,countryCode,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(2500) });
+  const j = await r.json();
+  if (!j || j.status !== 'success' || !j.lat || !j.lon) throw new Error('ip-api miss');
+  return {
+    city: toZhPlace(j.city, j.country, j.countryCode),
+    lat: String(j.lat),
+    lon: String(j.lon),
+  };
+}
+
+// 备源：ipwho.is，HTTPS、免 key、无日限额，但城市名是国家英文名，靠 toZhPlace 转中文
 async function lookupIpWho(ip) {
   const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(2500) });
   const j = await r.json();
   if (!j || j.success === false || typeof j.latitude !== 'number' || typeof j.longitude !== 'number') throw new Error('ipwho miss');
-  return { city: j.city || DEF_CITY, lat: String(j.latitude), lon: String(j.longitude) };
+  return {
+    city: toZhPlace(j.city, j.country, j.country_code),
+    lat: String(j.latitude),
+    lon: String(j.longitude),
+  };
 }
 
 async function lookup(ip) {
