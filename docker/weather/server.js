@@ -162,36 +162,10 @@ function isPrivate(ip) {
 // ---------- IP → 城市（带缓存）----------
 const geoCache = new Map();
 
-// 城市名一律输出简体中文（2026-11-17 用户反馈：偶尔会冒出 Singapore / South Brisbane）。
-// 原因：ip-api 只把国家名本地化，海外**城市名**仍回英文；ipwho.is 更是全英文。
-// 三级规则：① 城市本身是中文就用它 ② 常见海外城市查表 ③ 用中文国家名/国家码兜底。
+// 地名一律输出简体中文（2026-11-17 用户反馈：偶尔会冒出 Singapore / South Brisbane）。
+// 原因：ip-api 只把国家名本地化，海外城市名仍回英文；ipwho.is 更是全英文。
+// 规则见下方 toZhPlace：中国到市、港澳台到地区、其余到国家。
 const CJK = /[\u4e00-\u9fa5]/;
-const CITY_ZH = {
-  singapore: '新加坡', 'hong kong': '香港', kowloon: '九龙', macau: '澳门', macao: '澳门',
-  taipei: '台北', kaohsiung: '高雄', taichung: '台中', hsinchu: '新竹',
-  tokyo: '东京', osaka: '大阪', kyoto: '京都', nagoya: '名古屋', fukuoka: '福冈', sapporo: '札幌', yokohama: '横滨',
-  seoul: '首尔', busan: '釜山', incheon: '仁川',
-  bangkok: '曼谷', 'chiang mai': '清迈', 'kuala lumpur': '吉隆坡', jakarta: '雅加达', manila: '马尼拉',
-  hanoi: '河内', 'ho chi minh city': '胡志明市', 'phnom penh': '金边', 'yangon': '仰光',
-  'new delhi': '新德里', delhi: '德里', mumbai: '孟买', bangalore: '班加罗尔', chennai: '金奈',
-  dubai: '迪拜', 'abu dhabi': '阿布扎比', 'tel aviv': '特拉维夫', istanbul: '伊斯坦布尔', riyadh: '利雅得',
-  moscow: '莫斯科', 'saint petersburg': '圣彼得堡', kyiv: '基辅', warsaw: '华沙', prague: '布拉格',
-  london: '伦敦', manchester: '曼彻斯特', paris: '巴黎', frankfurt: '法兰克福', 'frankfurt am main': '法兰克福',
-  berlin: '柏林', munich: '慕尼黑', hamburg: '汉堡', amsterdam: '阿姆斯特丹', brussels: '布鲁塞尔',
-  madrid: '马德里', barcelona: '巴塞罗那', rome: '罗马', milan: '米兰', zurich: '苏黎世', geneva: '日内瓦',
-  vienna: '维也纳', stockholm: '斯德哥尔摩', oslo: '奥斯陆', helsinki: '赫尔辛基', copenhagen: '哥本哈根',
-  dublin: '都柏林', lisbon: '里斯本', athens: '雅典', budapest: '布达佩斯', bucharest: '布加勒斯特',
-  'new york': '纽约', 'los angeles': '洛杉矶', 'san francisco': '旧金山', 'san jose': '圣何塞',
-  seattle: '西雅图', chicago: '芝加哥', dallas: '达拉斯', miami: '迈阿密', atlanta: '亚特兰大',
-  ashburn: '阿什本', washington: '华盛顿', boston: '波士顿', denver: '丹佛', phoenix: '凤凰城',
-  'las vegas': '拉斯维加斯', houston: '休斯敦', portland: '波特兰', 'san diego': '圣迭戈',
-  toronto: '多伦多', vancouver: '温哥华', montreal: '蒙特利尔', calgary: '卡尔加里',
-  sydney: '悉尼', melbourne: '墨尔本', brisbane: '布里斯班', 'south brisbane': '布里斯班',
-  perth: '珀斯', adelaide: '阿德莱德', canberra: '堪培拉', auckland: '奥克兰', wellington: '惠灵顿',
-  'sao paulo': '圣保罗', 'rio de janeiro': '里约热内卢', 'buenos aires': '布宜诺斯艾利斯',
-  'mexico city': '墨西哥城', santiago: '圣地亚哥', lima: '利马', bogota: '波哥大',
-  cairo: '开罗', 'cape town': '开普敦', johannesburg: '约翰内斯堡', lagos: '拉各斯', nairobi: '内罗毕',
-};
 const COUNTRY_ZH = {
   CN: '中国', HK: '中国香港', MO: '中国澳门', TW: '中国台湾',
   SG: '新加坡', JP: '日本', KR: '韩国', TH: '泰国', MY: '马来西亚', ID: '印度尼西亚', PH: '菲律宾',
@@ -210,6 +184,20 @@ const COUNTRY_ZH = {
 };
 
 // 国内城市拼音 → 中文。ipwho.is 备源只回英文（Beijing / Shanghai），没有这张表就会退化成「中国」。
+// ip-api 对国内部分 IP 会回区/县级地名（海淀、浦东），这里并回所属城市
+const CN_DISTRICT_ZH = {
+  海淀: '北京', 朝阳: '北京', 东城: '北京', 西城: '北京', 丰台: '北京', 通州: '北京',
+  昌平: '北京', 大兴: '北京', 顺义: '北京',
+  浦东: '上海', 徐汇: '上海', 静安: '上海', 黄浦: '上海', 长宁: '上海', 闵行: '上海',
+  天河: '广州', 海珠: '广州', 越秀: '广州', 番禺: '广州', 白云: '广州',
+  南山: '深圳', 福田: '深圳', 罗湖: '深圳', 宝安: '深圳', 龙岗: '深圳',
+  西湖: '杭州', 滨江: '杭州', 拱墅: '杭州',
+  鼓楼: '南京', 玄武: '南京', 建邺: '南京',
+  江汉: '武汉', 武昌: '武汉', 洪山: '武汉',
+  锦江: '成都', 武侯: '成都', 高新: '成都',
+  渝中: '重庆', 江北: '重庆',
+};
+
 const CN_CITY_ZH = {
   beijing: '北京', shanghai: '上海', guangzhou: '广州', shenzhen: '深圳', hangzhou: '杭州',
   nanjing: '南京', wuhan: '武汉', chengdu: '成都', chongqing: '重庆', tianjin: '天津',
@@ -230,7 +218,6 @@ const CN_CITY_ZH = {
   xianyang: '咸阳', mianyang: '绵阳', yibin: '宜宾', zunyi: '遵义', liuzhou: '柳州',
   beihai: '北海', putian: '莆田', zhangzhou: '漳州', huangshi: '黄石', yichang: '宜昌',
 };
-const CITY_ZH_ALL = Object.assign({}, CITY_ZH, CN_CITY_ZH);
 
 // 港澳台统一用「中国香港 / 中国澳门 / 中国台湾」：ip-api 给的是区级地名（中環、火炭这类），
 // 既不是常用叫法，也是繁体；用地区名更准，也符合口径。
@@ -255,17 +242,24 @@ function toSimp(s) {
   return out;
 }
 
-// 把任意来源的城市/国家组合压成简体中文地名
+// 地名显示规则（2026-11-17 用户定）：
+//   · 中国大陆 IP → 具体到市（北京 / 焦作）
+//   · 港澳台     → 中国香港 / 中国澳门 / 中国台湾
+//   · 其他国家   → 只显示国家名（日本 / 新加坡 / 美国），不再显示东京都、阿什本这类城市
 function toZhPlace(city, country, cc) {
   const code = String(cc || '').toUpperCase();
-  if (REGION_ZH[code]) return REGION_ZH[code];           // 港澳台走地区名
   const c = String(city || '').trim();
-  if (c && CJK.test(c)) return toSimp(c);                // ip-api 已给中文（北京、新加坡…）
-  const key = c.toLowerCase();
-  if (key && CITY_ZH_ALL[key]) return CITY_ZH_ALL[key];  // 常见海内外城市（含国内拼音）
-  if (code && COUNTRY_ZH[code]) return COUNTRY_ZH[code]; // 按国家码
+  if (code === 'CN' || (!code && c && CJK.test(c))) {
+    if (c && CN_DISTRICT_ZH[c]) return CN_DISTRICT_ZH[c];
+    if (c && CJK.test(c)) return toSimp(c);
+    const pinyin = CN_CITY_ZH[c.toLowerCase()];
+    if (pinyin) return pinyin;
+    return '中国';
+  }
+  if (REGION_ZH[code]) return REGION_ZH[code];
+  if (COUNTRY_ZH[code]) return COUNTRY_ZH[code];
   const ctry = String(country || '').trim();
-  if (ctry && CJK.test(ctry)) return toSimp(ctry);       // 兜底的国名
+  if (ctry && CJK.test(ctry)) return toSimp(ctry);
   return '境外';
 }
 
