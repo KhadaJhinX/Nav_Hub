@@ -17,6 +17,16 @@ RUN apk add --no-cache redis && apk add --no-cache --virtual .build-deps python3
 # 应用代码（含 public 静态资源、brand 品牌资源、views）
 COPY . .
 
+# config.js 含数据库口令与 secretKey，被 .gitignore 排除，不在仓库里，
+# 必须在构建前由私有渠道放回（或按 config.example.js 生成）。
+# 历史上漏掉它构建出来的镜像能过 build、却一启动就 `Cannot find module '/app/config'`
+# 并进入 CrashLoopBackOff —— 在构建期炸掉比运行期炸掉便宜得多。
+RUN test -f config.js || { \
+      echo "ERROR: 缺少 config.js。请先放回 /workspace/KhadaJhin/apps/Nav_Hub/config.js"; \
+      echo "       字段参考 config.example.js（host/port/user/password/database/webPort/secretKey）"; \
+      exit 1; \
+    }
+
 # 运行期需要可写的目录
 RUN mkdir -p cache public/uploads public/brand /data \
     && chmod +x /app/docker-entrypoint.sh \
