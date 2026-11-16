@@ -84,7 +84,7 @@ const geoCache = new Map();
 async function lookup(ip) {
   // 1) ip-api.com（HTTP，免费额度 45/min，支持中文城市名）
   try {
-    const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(4000) });
+    const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,city,lat,lon&lang=zh-CN', { signal: AbortSignal.timeout(2000) });
     const j = await r.json();
     if (j && j.status === 'success' && j.lat && j.lon) {
       return { city: j.city || DEF_CITY, lat: String(j.lat), lon: String(j.lon) };
@@ -92,7 +92,7 @@ async function lookup(ip) {
   } catch (e) { /* fallthrough */ }
   // 2) ipapi.co 兜底
   try {
-    const r = await fetch('https://ipapi.co/' + encodeURIComponent(ip) + '/json/', { signal: AbortSignal.timeout(4000) });
+    const r = await fetch('https://ipapi.co/' + encodeURIComponent(ip) + '/json/', { signal: AbortSignal.timeout(2000) });
     const j = await r.json();
     if (j && j.latitude && j.longitude) {
       return { city: j.city || DEF_CITY, lat: String(j.latitude), lon: String(j.longitude) };
@@ -121,17 +121,46 @@ async function geolocate(req) {
 // ---------- 天气（按坐标缓存 10 分钟）----------
 const wxCache = new Map();
 
-// 单次取数：拿不到「两个有效数字」就当失败，交给上层决定降级
-async function fetchWx(lat, lon) {
+// 最后一份成功结果落盘。上游全部不可用时用它兜底，卡片不会退回「--」或「接口异常」。
+// 只存一份（最后一次成功），够用且不会无限增长。
+const fs = require('fs');
+const LAST_FILE = '/tmp/weather-last.json';
+
+// 上游 1：open-meteo（免 key，日最高/最低）
+// 超时必须短：nav-gate 的 proxy_read_timeout 是 15s，两个源串行最多 4+4=8s，
+// 留足余量，避免最坏情况被网关掐成 504（前端会显示「接口异常」）。
+async function fetchOpenMeteo(lat, lon) {
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
     + '&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=1';
-  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { signal: AbortSignal.timeout(3500) });
   if (!r.ok) throw new Error('open-meteo http ' + r.status);
   const j = await r.json();
   const mx = j && j.daily && j.daily.temperature_2m_max && j.daily.temperature_2m_max[0];
   const mn = j && j.daily && j.daily.temperature_2m_min && j.daily.temperature_2m_min[0];
   if (typeof mx !== 'number' || typeof mn !== 'number') throw new Error('open-meteo bad payload');
   return { high: Math.round(mx), low: Math.round(mn) };
+}
+
+// 上游 2：wttr.in（同样免 key）。open-meteo 2026-11-16 夜里从这台机器整段超时，
+// 单源会让整张卡片失效，这里加一路真实备用源。
+async function fetchWttr(lat, lon) {
+  const url = 'https://wttr.in/' + lat + ',' + lon + '?format=j1';
+  const r = await fetch(url, { signal: AbortSignal.timeout(3500), headers: { 'User-Agent': 'curl/8.0' } });
+  if (!r.ok) throw new Error('wttr http ' + r.status);
+  const j = await r.json();
+  const cur = j && Array.isArray(j.weather) ? j.weather[0] : null;
+  const mx = cur ? Number(cur.maxtempC) : NaN;
+  const mn = cur ? Number(cur.mintempC) : NaN;
+  if (!isFinite(mx) || !isFinite(mn)) throw new Error('wttr bad payload');
+  return { high: Math.round(mx), low: Math.round(mn) };
+}
+
+// 单次取数：拿不到「两个有效数字」就当失败，交给上层决定降级
+async function fetchWx(lat, lon) {
+  try {
+    return await fetchOpenMeteo(lat, lon);
+  } catch (e) { /* 换下一个源 */ }
+  return await fetchWttr(lat, lon);
 }
 
 async function weatherOf(lat, lon, city) {
@@ -160,7 +189,21 @@ async function weatherOf(lat, lon, city) {
   const body = { code: 200, data: { city: city, weather: [{ high: t.high + '℃', low: t.low + '℃', date: todayStr() }] } };
   if (wxCache.size > 300) wxCache.clear();
   wxCache.set(key, { at: Date.now(), body });
+  try {
+    fs.writeFileSync(LAST_FILE, JSON.stringify({ city: city, high: t.high, low: t.low, at: Date.now() }));
+  } catch (e) { /* 落盘失败不影响响应 */ }
   return body;
+}
+
+// 上游全挂时的最后一道兜底：用上一次成功的温度（城市名仍用访客的，日期用今天）
+function lastGood(city) {
+  try {
+    const j = JSON.parse(fs.readFileSync(LAST_FILE, 'utf8'));
+    if (typeof j.high === 'number' && typeof j.low === 'number') {
+      return { code: 200, data: { city: city, weather: [{ high: j.high + '℃', low: j.low + '℃', date: todayStr() }] } };
+    }
+  } catch (e) { /* 没有落盘记录 */ }
+  return null;
 }
 
 function send(res, obj, maxAge) {
@@ -186,10 +229,20 @@ async function weather(req, res) {
       send(res, body, 0);
       return;
     }
-    // 连默认坐标都取不到（整条出网断了）：温度给 --，但只缓存 1 分钟，
-    // 网络一恢复立刻自愈，不会把这个状态钉住 10 分钟。
+    // 两个上游都没取到：先用上一次成功的温度顶上（城市名仍用访客的）。
+    // 这样出网抖动时卡片显示的是「稍旧的正确数字」，而不是「--」或「接口异常」。
+    const lg = lastGood(city);
+    if (lg) {
+      send(res, lg, 60);
+      return;
+    }
     send(res, { code: 200, data: { city: city, weather: [{ high: '--', low: '--', date: todayStr() }] } }, 60);
   } catch (e) {
+    const lg = lastGood(city);
+    if (lg) {
+      send(res, lg, 60);
+      return;
+    }
     send(res, { code: 200, data: { city: city, weather: [{ high: '--', low: '--', date: todayStr() }] } }, 60);
   }
 }
