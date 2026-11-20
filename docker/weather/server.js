@@ -22,109 +22,110 @@ const GEO_FAIL_TTL = 90e3;       // 解析失败：只缓存 90 秒（容器刚�
 const TITLE = '一言语录';
 const HITOKOTO = 'https://v1.hitokoto.cn/?encode=json&charset=utf-8';
 // 备用一言（免 key、免登录）：xygeng 免费语录接口，与 hitokoto 不同源
-const XG_YIYAN = 'https://api.xygeng.cn/one';
-const QUOTES = [
-  '心有猛虎，细嗅蔷薇。',
-  '人生没有彩排，只有现场直播。',
-  '慢慢来，比较快。',
-  '把每一件小事做好，就是不简单。',
-  '不必追光，你我皆是星辰。',
-  '凡是过往，皆为序章。',
-  '种一棵树最好的时间是十年前，其次是现在。',
-  '少一点抱怨，多一点行动。',
-  '做一个有创造力的人，勇于尝试新的可能。',
-  '保持热爱，奔赴山海。',
-  '所有的坚持，终将美好。',
-  '愿你走出半生，归来仍是少年。',
-  '把时间花在值得的人和事上。',
-  '认真生活，就能找到生活藏起来的糖果。',
-  '不驰于空想，不骛于虚声。',
-  '路虽远，行则将至；事虽难，做则必成。',
-  '与其感慨路难行，不如马上出发。',
-  '世界很大，先把自己的小世界过好。',
-  '自律给我自由。',
-  '今天也要好好生活。',
-  '星光不问赶路人，时光不负有心人。',
-  '半山腰太挤了，去山顶看看吧。',
-  // 以下 78 条为 2026-11-17 按用户要求把本地池扩到 100 条（谚语/常用格言，无版权问题）
-  '山高自有客行路，水深自有渡船人。',
-  '世上无难事，只怕有心人。',
-  '有志者事竟成。',
-  '千里之行，始于足下。',
-  '不积跬步，无以至千里。',
-  '水滴石穿，绳锯木断。',
-  '熟能生巧。',
-  '勤能补拙。',
-  '一分耕耘，一分收获。',
-  '台上一分钟，台下十年功。',
-  '宝剑锋从磨砺出，梅花香自苦寒来。',
-  '吃得苦中苦，方为人上人。',
-  '少壮不努力，老大徒伤悲。',
-  '黑发不知勤学早，白首方悔读书迟。',
-  '书山有路勤为径，学海无涯苦作舟。',
-  '读万卷书，行万里路。',
-  '腹有诗书气自华。',
-  '问渠那得清如许，为有源头活水来。',
-  '学而不思则罔，思而不学则殆。',
-  '温故而知新。',
-  '三人行，必有我师焉。',
-  '知之为知之，不知为不知。',
-  '敏而好学，不耻下问。',
-  '学无止境。',
-  '活到老，学到老。',
-  '天道酬勤。',
-  '厚德载物。',
-  '上善若水。',
-  '海纳百川，有容乃大。',
-  '壁立千仞，无欲则刚。',
-  '静以修身，俭以养德。',
-  '淡泊明志，宁静致远。',
-  '不忘初心，方得始终。',
-  '行稳致远。',
-  '稳中求进。',
-  '欲速则不达。',
-  '磨刀不误砍柴工。',
-  '三思而后行。',
-  '谋定而后动。',
-  '凡事预则立，不预则废。',
-  '未雨绸缪。',
-  '居安思危。',
-  '有备无患。',
-  '防微杜渐。',
-  '细节决定成败。',
-  '一步一个脚印。',
-  '脚踏实地。',
-  '实事求是。',
-  '知行合一。',
-  '言行一致。',
-  '一诺千金。',
-  '言必信，行必果。',
-  '诚信为本。',
-  '君子坦荡荡。',
-  '己所不欲，勿施于人。',
-  '将心比心。',
-  '与人为善。',
-  '助人者，人恒助之。',
-  '赠人玫瑰，手有余香。',
-  '独行快，众行远。',
-  '众人拾柴火焰高。',
-  '三个臭皮匠，顶个诸葛亮。',
-  '尺有所短，寸有所长。',
-  '金无足赤，人无完人。',
-  '有则改之，无则加勉。',
-  '吾日三省吾身。',
-  '见贤思齐。',
-  '取长补短。',
-  '虚心使人进步。',
-  '骄傲使人落后。',
-  '胜不骄，败不馁。',
-  '失败是成功之母。',
-  '吃一堑，长一智。',
-  '哪里跌倒，哪里爬起来。',
-  '山不转水转。',
-  '车到山前必有路。',
-  '船到桥头自然直。',
-  '心安即是归处。',
+// 本地兜底文案池：100 条，六类混装（general 通用 / soup 鸡汤 / dog 舔狗 / emo Emo / netease 热评 / classic 名言）。
+// 远程接口全挂或某个分类没有远程版本时，按分类 tag 从这个池子里取；取不到就全池随机。
+// 2026-11-20 按用户要求重写：不再按分类各开一个池，统一 100 条、各类都有。
+const LOCAL_QUOTES = [
+  { c: 'general', t: '你只管努力，剩下的交给时间。' },
+  { c: 'general', t: '把每一件小事做好，就是不简单。' },
+  { c: 'general', t: '慢慢来，比较快。' },
+  { c: 'general', t: '人生没有彩排，只有现场直播。' },
+  { c: 'general', t: '不驰于空想，不骛于虚声。' },
+  { c: 'general', t: '与其感慨路难行，不如马上出发。' },
+  { c: 'general', t: '世界很大，先把自己的小世界过好。' },
+  { c: 'general', t: '把时间花在值得的人和事上。' },
+  { c: 'general', t: '认真生活，就能找到生活藏起来的糖果。' },
+  { c: 'general', t: '心有猛虎，细嗅蔷薇。' },
+  { c: 'general', t: '保持热爱，奔赴山海。' },
+  { c: 'general', t: '所有的坚持，终将美好。' },
+  { c: 'general', t: '愿你走出半生，归来仍是少年。' },
+  { c: 'general', t: '星光不问赶路人，时光不负有心人。' },
+  { c: 'general', t: '别急，一切都在来的路上。' },
+  { c: 'general', t: '心里有光，哪里都是远方。' },
+  { c: 'general', t: '温柔半两，从容一生。' },
+  { c: 'general', t: '生活原本沉闷，但跑起来就有风。' },
+  { c: 'general', t: '未来可期，人间值得。' },
+  { c: 'general', t: '好事正在路上，别错过。' },
+  { c: 'soup', t: '你的善良，必须带点锋芒。' },
+  { c: 'soup', t: '生活明朗，万物可爱。' },
+  { c: 'soup', t: '熬过无人问津的日子，才有诗和远方。' },
+  { c: 'soup', t: '走出舒适区，才能遇见更好的自己。' },
+  { c: 'soup', t: '温柔地生活，坚定地热爱。' },
+  { c: 'soup', t: '每天都是限量版，请好好珍惜。' },
+  { c: 'soup', t: '知足常乐，随遇而安。' },
+  { c: 'soup', t: '做自己的太阳，无需凭借谁的光。' },
+  { c: 'soup', t: '心存美好，岁月便会温柔以待。' },
+  { c: 'soup', t: '再小的努力，乘以365都很明显。' },
+  { c: 'soup', t: '自律是最高级的自由。' },
+  { c: 'soup', t: '与其临渊羡鱼，不如退而结网。' },
+  { c: 'soup', t: '每一个不曾起舞的日子，都是对生命的辜负。' },
+  { c: 'soup', t: '慢慢变好，才是给自己最好的礼物。' },
+  { c: 'soup', t: '把日子过成诗，简单而精致。' },
+  { c: 'soup', t: '善待自己，才是终身浪漫的开始。' },
+  { c: 'soup', t: '把期望降低，把依赖变少，你会过得很好。' },
+  { c: 'soup', t: '好好生活，慢慢相遇。' },
+  { c: 'dog', t: '她说困了，我说晚安，然后我熬到凌晨看她王者在线。' },
+  { c: 'dog', t: '她说「你人真好」，我知道这句话的意思是「但我们不可能」。' },
+  { c: 'dog', t: '她换了新头像，我放大了看了十分钟，想知道是谁拍的。' },
+  { c: 'dog', t: '我把她的备注改成「全世界」，她说肉麻。' },
+  { c: 'dog', t: '她说想吃炸鸡，我冒着大雨去买，到她楼下她说已经吃饱了。' },
+  { c: 'dog', t: '我约她看电影，她说要陪妈妈，后来我看到她和别人在电影院。' },
+  { c: 'dog', t: '我说想见她，她说「下次一定」，我信了三年。' },
+  { c: 'dog', t: '她给我发了语音，我听了五十遍，其实只有「嗯嗯」两个字。' },
+  { c: 'dog', t: '我每天的第一个消息都是给她，她每天的第一条朋友圈都不是回我。' },
+  { c: 'dog', t: '我送她花，她说花粉过敏，后来我看到她捧着别人的玫瑰。' },
+  { c: 'dog', t: '她问我是不是喜欢她，我说是，她说「我们适合做朋友」。' },
+  { c: 'dog', t: '我删了她的聊天框，五分钟后又加回来，因为怕错过她回消息。' },
+  { c: 'dog', t: '她说她喜欢猫，我研究养猫攻略，结果她对猫毛过敏。' },
+  { c: 'dog', t: '她说她今天很累，我陪她聊到三点，她说困了先撤。' },
+  { c: 'dog', t: '我把工资存起来给她买礼物，她说她喜欢上了别人。' },
+  { c: 'emo', t: '我好像在等一个不会来的人。' },
+  { c: 'emo', t: '我学会了不动声色，也学会了不再期待。' },
+  { c: 'emo', t: '我在人群里笑得很大声，回家后一句话都不想说。' },
+  { c: 'emo', t: '你的冷漠，是我学会识趣的最好老师。' },
+  { c: 'emo', t: '我们之间，隔着一条永远不会亮起的「正在输入」。' },
+  { c: 'emo', t: '我把喜欢藏进了每一次「好的」里。' },
+  { c: 'emo', t: '深夜的词不达意，都是白天的欲言又止。' },
+  { c: 'emo', t: '我假装很好，只是不想让你看到我的不好。' },
+  { c: 'emo', t: '你走之后，我学会了和自己吃饭。' },
+  { c: 'emo', t: '我以为熬过冬天，春天就会来，其实只是更长的冬天。' },
+  { c: 'emo', t: '我把自己活成了你最陌生的样子。' },
+  { c: 'emo', t: '我在等你说再见，才敢真正离开。' },
+  { c: 'emo', t: '我懂了很多道理，却还是过不好这一夜。' },
+  { c: 'emo', t: '晚安，是对今天最后的认输。' },
+  { c: 'emo', t: '我把温柔都给了不懂珍惜的人。' },
+  { c: 'netease', t: '不努力就只能听到别人的好消息。' },
+  { c: 'netease', t: '有些人适合怀念，不适合相见。' },
+  { c: 'netease', t: '我这么努力，只是想离你近一点。' },
+  { c: 'netease', t: '最怕在某个年纪，突然听懂一首歌。' },
+  { c: 'netease', t: '你走以后，我学会了报喜不报忧。' },
+  { c: 'netease', t: '我们的故事，卡在了副歌之前。' },
+  { c: 'netease', t: '我怀念的不是你，是那个不顾一切的自己。' },
+  { c: 'netease', t: '有时候，一首歌就听完了一段青春。' },
+  { c: 'netease', t: '越长大越发现，快乐是要自己给的。' },
+  { c: 'netease', t: '成年人的世界，连告别都是悄无声息的。' },
+  { c: 'netease', t: '我在评论区哭，因为歌里唱的是我的故事。' },
+  { c: 'netease', t: '你过得不好，我会心疼；你过得好了，我又会心酸。' },
+  { c: 'netease', t: '喜欢是放肆，爱是克制。' },
+  { c: 'netease', t: '我们都曾奋不顾身，后来都学会了全身而退。' },
+  { c: 'netease', t: '我从你的全世界路过，却不敢说一句喜欢你。' },
+  { c: 'classic', t: '世上无难事，只怕有心人。' },
+  { c: 'classic', t: '千里之行，始于足下。' },
+  { c: 'classic', t: '不积跬步，无以至千里。' },
+  { c: 'classic', t: '水滴石穿，绳锯木断。' },
+  { c: 'classic', t: '宝剑锋从磨砺出，梅花香自苦寒来。' },
+  { c: 'classic', t: '少壮不努力，老大徒伤悲。' },
+  { c: 'classic', t: '书山有路勤为径，学海无涯苦作舟。' },
+  { c: 'classic', t: '读万卷书，行万里路。' },
+  { c: 'classic', t: '腹有诗书气自华。' },
+  { c: 'classic', t: '温故而知新。' },
+  { c: 'classic', t: '三人行，必有我师焉。' },
+  { c: 'classic', t: '知之为知之，不知为不知。' },
+  { c: 'classic', t: '敏而好学，不耻下问。' },
+  { c: 'classic', t: '静以修身，俭以养德。' },
+  { c: 'classic', t: '淡泊明志，宁静致远。' },
+  { c: 'classic', t: '不忘初心，方得始终。' },
+  { c: 'classic', t: '行稳致远。' },
 ];
 
 const pad = n => String(n).padStart(2, '0');
@@ -455,17 +456,47 @@ async function weather(req, res) {
   }
 }
 
-function localWenan() {
-  return {
-    title: TITLE,
-    text: QUOTES[Math.floor(Math.random() * QUOTES.length)],
-    from: '',
-  };
+// ---------------- 一言 / 随机文案 ----------------
+// 2026-11-20 修：后台「随机文案」六个选项此前完全没生效 —— /api/wenan 不读 textName，
+// 不管选哪一项都返回同一条 hitokoto，看起来就像「选择失效」。
+// 现在按选项分派：能对上 hitokoto 分类的走该分类，对不上的用本地分池；
+// 三路兜底顺序不变：hitokoto → api.xygeng.cn → 本地文案池。
+// hitokoto 分类：a 动画 b 漫画 c 游戏 d 文学 e 原创 f 来自网络 g 其他 h 影视 i 诗词 j 网易云 k 哲学 l 抖机灵
+
+
+
+
+// 选项 → 数据源。hk 为空串表示 hitokoto 不限分类；remote=false 表示两个远程接口都没有对应分类，直接用本地池。
+// tag 决定本地兜底从哪个分类里取（池子仍是同一个 100 条混装池）。
+// 后台下拉框的选项值就是这几个中文串（views/admin/config.html:176-181），前端按原样拼进 textName。
+const WENAN_CATS = {
+  '一言语录': { hk: '',  tag: 'general', remote: true  },
+  '心灵鸡汤': { hk: '',  tag: 'soup',    remote: false },
+  '舔狗日记': { hk: '',  tag: 'dog',     remote: false },
+  'Emo文案':  { hk: '',  tag: 'emo',     remote: false },
+  '网易热评': { hk: 'j', tag: 'netease', remote: true  },
+  '经典名言': { hk: 'i', tag: 'classic', remote: true  },
+};
+const WENAN_DEFAULT = '一言语录';
+
+function pickCat(name) {
+  const key = String(name || '').trim();
+  return WENAN_CATS[key] ? key : WENAN_DEFAULT;
+}
+
+function localWenan(cat) {
+  const c = WENAN_CATS[cat] || WENAN_CATS[WENAN_DEFAULT];
+  const sub = LOCAL_QUOTES.filter(function (x) { return x.c === c.tag; });
+  const pool = sub.length ? sub : LOCAL_QUOTES;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  return { title: cat, text: pick.t, from: '' };
 }
 
 // hitokoto：返回 { hitokoto, from, from_who }；任何一步不对就抛，由调用方兜底
-async function fetchHitokoto() {
-  const r = await fetch(HITOKOTO, {
+async function fetchHitokoto(cat) {
+  const c = WENAN_CATS[cat] || WENAN_CATS[WENAN_DEFAULT];
+  const url = c.hk ? HITOKOTO + '&c=' + encodeURIComponent(c.hk) : HITOKOTO;
+  const r = await fetch(url, {
     signal: AbortSignal.timeout(4000),
     headers: { 'User-Agent': 'kj-nav/1.0 (+https://kj38.xyz)' },
   });
@@ -473,12 +504,11 @@ async function fetchHitokoto() {
   const j = await r.json();
   const text = j && typeof j.hitokoto === 'string' ? j.hitokoto.trim() : '';
   if (!text) throw new Error('hitokoto empty');
-  return { title: TITLE, text: text, from: String(j.from || '').trim() };
+  return { title: cat, text: text, from: String(j.from || '').trim() };
 }
 
-// 备用一言接口（2026-11-17 加）：api.xygeng.cn，与 hitokoto 完全不同的源，
-// 返回 { code, data: { content, origin, name } }。用来兜住 hitokoto 整站不可用的情况。
-async function fetchXgYiyan() {
+// 备用一言接口：api.xygeng.cn，与 hitokoto 完全不同的源，返回 { code, data: { content, origin, name } }。
+async function fetchXgYiyan(cat) {
   const r = await fetch(XG_YIYAN, {
     signal: AbortSignal.timeout(4000),
     headers: { 'User-Agent': 'kj-nav/1.0 (+https://kj38.xyz)' },
@@ -489,22 +519,30 @@ async function fetchXgYiyan() {
   const text = d && typeof d.content === 'string' ? d.content.trim() : '';
   if (!text) throw new Error('xygeng empty');
   const from = [d.name, d.origin].filter(Boolean).join(' ').trim();
-  return { title: TITLE, text: text, from: from };
+  return { title: cat, text: text, from: from };
 }
 
-// 先主源后备源：hitokoto 优先（0.8s 独占窗口），超时才让 xygeng 并行上（2026-11-17 改）
-async function fetchWenan() {
-  return await withHeadStart(() => fetchHitokoto(), () => fetchXgYiyan(), 800);
+// 先主源后备源：hitokoto 优先（0.8s 独占窗口），超时才让 xygeng 并行上
+async function fetchWenan(cat) {
+  const c = WENAN_CATS[cat] || WENAN_CATS[WENAN_DEFAULT];
+  if (!c.remote) return localWenan(cat);
+  return await withHeadStart(() => fetchHitokoto(cat), () => fetchXgYiyan(cat), 800);
 }
 
-async function wenan(res) {
+async function wenan(req, res) {
+  let cat = WENAN_DEFAULT;
+  try {
+    const u = new URL(req.url || '/', 'http://local');
+    cat = pickCat(u.searchParams.get('textName'));
+  } catch (e) { /* 参数解析失败就用默认分类 */ }
+
   let d = null;
   try {
-    d = await fetchWenan();
+    d = await fetchWenan(cat);
   } catch (e) {
     d = null;
   }
-  if (!d) d = localWenan();
+  if (!d) d = localWenan(cat);
   // text 尾部保留 \r：前端按原接口格式处理，去掉会少一个换行
   send(res, { code: 200, msg: '获取成功', data: { title: d.title, text: d.text + '\r', from: d.from } }, 0);
 }
@@ -512,7 +550,7 @@ async function wenan(res) {
 http.createServer((req, res) => {
   const path = (req.url || '/').split('?')[0];
   if (path === '/api/weather') return weather(req, res);
-  if (path === '/api/wenan') return wenan(res);
+  if (path === '/api/wenan') return wenan(req, res);
   if (path === '/health' || path === '/') return send(res, { ok: true, city: DEF_CITY }, 0);
   res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify({ code: 404, msg: 'not found' }));
